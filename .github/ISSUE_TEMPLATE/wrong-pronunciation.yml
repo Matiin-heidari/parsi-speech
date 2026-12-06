@@ -1,0 +1,31 @@
+name: Wrong normalization or pronunciation
+description: parsi-speech wrote or read some Persian text wrongly.
+labels: ["front-end", "fixture"]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input text
+      description: The exact text you passed in.
+      placeholder: "قیمت ۲۵٪ کمتر شد"
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What parsi-speech produced
+      description: Output of `parsi normalize "..."` (or describe what the voice said).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should be
+      description: How a native speaker would write or say it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `parsi --version`.
