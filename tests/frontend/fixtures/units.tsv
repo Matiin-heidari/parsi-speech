@@ -1,0 +1,16 @@
+input	expected_normalized	expected_phonemes	category	review
+۵ km	پنج کیلومتر		units	
+۱۰kg	ده کیلوگرم		units	
+۱۲۰ km/h	صد و بیست کیلومتر بر ساعت		units	
+۳۷°C	سی و هفت درجه سانتی‌گراد		units	
+۲۵°	بیست و پنج درجه		units	
+۲ GB رم	دو گیگابایت رم		units	
+۵۱۲MB	پانصد و دوازده مگابایت		units	
+۳.۲ GHz	سه و دو دهم گیگاهرتز		units	
+۵۰۰۰ mAh	پنج هزار میلی‌آمپر ساعت		units	
+۱۸۰ cm	صد و هشتاد سانتی‌متر		units	
+۲۵۰ ml	دویست و پنجاه میلی‌لیتر		units	
+۱۰۰ m	صد متر		units	
+۵۰۰ g	پانصد گرم		units	
+۲۲۰V	دویست و بیست ولت		units	
+۶۰ Hz	شصت هرتز		units	

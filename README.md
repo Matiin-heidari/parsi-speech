@@ -1,3 +1,107 @@
+<div align="center">
+
 # parsi-speech
 
-Persian speech in three lines of Python: offline, CPU-friendly, with a text front-end that actually understands Persian.
+**Persian speech in three lines of Python: offline, CPU-friendly, with a text front-end that actually understands Persian.**
+
+[![CI](https://github.com/OWNER/parsi-speech/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/parsi-speech/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/parsi-speech.svg)](https://pypi.org/project/parsi-speech/)
+[![Python](https://img.shields.io/pypi/pyversions/parsi-speech.svg)](https://pypi.org/project/parsi-speech/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+[فارسی](README.fa.md) · [Models](MODELS.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+> **Status: v0.1, early.** The text front-end and the `parsi` CLI work today.
+> Text-to-speech, speech recognition and G2P land in the next releases (see [Roadmap](#roadmap)).
+
+## Why this exists
+
+Good Persian TTS and ASR models now exist, but each needs its own setup, and
+they all share one weak spot: **the text front-end**. Persian script drops
+short vowels and the Ezafe, so numbers, dates, half-spaces (ZWNJ), English
+words and informal text all break pronunciation:
+
+| You write | The problem | parsi-speech gives the model |
+|---|---|---|
+| `۱۴۰۵/۰۹/۱۲` | digits and slashes a voice cannot read | دوازده آذر هزار و چهارصد و پنج |
+| `25% تخفيف` | Latin digits, a symbol, Arabic ي | بیست و پنج درصد تخفیف |
+| `می شود` | a space instead of a half-space splits the word | می‌شود |
+| `با iPhone و AI` | Latin letters most Persian voices drop | با آیفون و ای‌آی |
+| `salam khubi?` | Persian typed in Latin letters (Finglish) | سلام خوبی؟ |
+
+parsi-speech fixes this once, for every model.
+
+## Install
+
+```bash
+pip install parsi-speech
+```
+
+Python 3.11 to 3.14, on Linux, macOS and Windows. The core install has a single
+dependency (`typer`, for the CLI) and never imports PyTorch or GPL code.
+
+## Quickstart
+
+```python
+import parsi_speech as ps
+
+ps.normalize("امروز ۱۲ آذر ۱۴۰۵ است.")
+# 'امروز دوازده آذر هزار و چهارصد و پنج است.'
+
+ps.normalize("مي شود 25% تخفيف")
+# 'می‌شود بیست و پنج درصد تخفیف'
+
+ps.split_sentences("سلام. حالت چطور است؟ خوبم!")
+# ['سلام.', 'حالت چطور است؟', 'خوبم!']
+```
+
+From the command line:
+
+```bash
+parsi normalize "ساعت 14:30 جلسه داریم"
+# ساعت چهارده و سی دقیقه جلسه داریم
+
+cat book.txt | parsi normalize --split > sentences.txt
+```
+
+## What the front-end handles
+
+| Stage | Examples |
+|---|---|
+| **Characters** | Arabic ي ك → Persian ی ک · Persian/Arabic/Latin digits unified · tatweel, bidi marks and presentation forms removed · ZWNJ look-alikes fixed · useful diacritics (اصلاً، کتابِ) kept |
+| **Half-spaces** | می شود → می‌شود · میخوام → می‌خوام · کتاب ها → کتاب‌ها · بزرگتر → بزرگ‌تر · خانه ی → خانه‌ی, while میز، میوه، تنها and دختر stay intact |
+| **Numbers** | cardinals up to trillions · decimals (۲٫۵ → دو و پنج دهم) · ordinals (۳ام → سوم, ۲۱مین → بیست و یکمین) · negatives · percentages · ranges (۱۰-۲۰ → ده تا بیست) · phone numbers digit by digit |
+| **Dates and times** | Jalali and Gregorian (detected by year) · ۱۴:۳۰ → چهارده و سی دقیقه · ه.ش، ه.ق، ق.م، م |
+| **Money and units** | $ € £ ریال تومان USD · km, kg, °C, GB, km/h, mAh … |
+| **Latin script** | English pronunciation lexicon (Google → گوگل) · acronyms spelled out (AI → ای‌آی) · rule-based fallback · Finglish detected and converted |
+| **Punctuation** | ؟ ، ؛ · spacing around marks and quotes · repeated marks collapsed |
+| **Sentence splitting** | at . ! ؟ ؛ and newlines, long sentences broken at clauses, for TTS |
+
+Every stage can be turned off: `ps.normalize(text, verbalize=False, english=False)`.
+All behaviour is pinned by 260 hand-written test sentences in
+[`tests/frontend/fixtures`](tests/frontend/fixtures), and normalizing 10,000
+sentences takes about a third of a second on a laptop CPU.
+
+## Roadmap
+
+| Release | What you get |
+|---|---|
+| **v0.1** (now) | Text front-end, `ps.normalize()`, `parsi normalize` |
+| v0.2 | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (ONNX, no PyTorch) |
+| v0.3 | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
+| v0.4 | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
+| v1.0 | Hugging Face demo, Docker image, OpenAI-compatible `parsi serve`, public benchmark table |
+
+The models behind each step, with licenses checked, are listed in [MODELS.md](MODELS.md).
+
+## Contributing
+
+The quickest way to help: **find a sentence parsi-speech gets wrong** and
+[open an issue](../../issues/new?template=wrong-pronunciation.yml), or add a
+row to the fixtures. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Code: [Apache-2.0](LICENSE). Downloaded models keep their own licenses; see [MODELS.md](MODELS.md).

@@ -1,0 +1,15 @@
+input	expected_normalized	expected_phonemes	category	review
+۱۰۰ دلار	صد دلار		currency	
+$100	صد دلار		currency	
+۵۰$	پنجاه دلار		currency	
+€۲۰	بیست یورو		currency	
+£5	پنج پوند		currency	
+۲۵۰۰۰ تومان	بیست و پنج هزار تومان		currency	
+۵۰۰۰۰ ریال	پنجاه هزار ریال		currency	
+100 USD	صد دلار		currency	
+50 EUR	پنجاه یورو		currency	
+$1.5	یک و پنج دهم دلار		currency	needs_review
+۳ میلیون تومان	سه میلیون تومان		currency	
+۱۵۰ هزار تومان	صد و پنجاه هزار تومان		currency	
+$1,000,000	یک میلیون دلار		currency	
+قیمت: ۹۹٫۹۹ دلار	قیمت: نود و نه و نود و نه صدم دلار		currency	needs_review

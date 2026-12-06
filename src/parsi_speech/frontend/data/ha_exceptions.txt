@@ -1,0 +1,21 @@
+# Words that end in «ها» but are not «stem + plural ها». Inflections such as
+# «تنهایی» and «انتهای» are covered automatically.
+تنها
+رها
+بها
+انتها
+اشتها
+اژدها
+منها
+سها
+دها
+الها
+شاها
+فقها
+سفها
+ابتها
+گاها
+علیها
+فیها
+الیها
+عنها

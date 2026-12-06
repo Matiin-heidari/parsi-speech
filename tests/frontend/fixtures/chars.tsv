@@ -1,0 +1,21 @@
+input	expected_normalized	expected_phonemes	category	review
+علي	علی		chars	
+كتاب	کتاب		chars	
+يك	یک		chars	
+موسى	موسی		chars	
+ســـلام	سلام		chars	
+ﻻ	لا		chars	
+ﮐﺘﺎﺏ	کتاب		chars	
+خانۀ من	خانه‌ی من		chars	needs_review
+خانهٔ من	خانه‌ی من		chars	needs_review
+اصلاً	اصلاً		chars	
+مُحَمَّد	مُحَمَّد		chars	
+سلام‏	سلام		chars	
+﻿سلام	سلام		chars	
+أحمد	احمد		chars	
+إسلام	اسلام		chars	
+قرآن	قرآن		chars	
+سلام دنیا	سلام دنیا		chars	
+سلام\tدنیا	سلام دنیا		chars	
+ہمہ	همه		chars	
+کتابِِ	کتابِ		chars	
