@@ -7,6 +7,7 @@ from parsi_speech.frontend.numbers import (
     digits_to_words,
     number_to_words,
     ordinal_words,
+    phone_to_words,
     verbalize,
 )
 
@@ -65,7 +66,40 @@ def test_digits_and_decimals() -> None:
     assert digits_to_words("007") == "صفر صفر هفت"
     assert decimal_to_words("1", "0") == "یک"
     assert decimal_to_words("2", "125") == "دو و صد و بیست و پنج هزارم"
-    assert decimal_to_words("", "5") == "پنج دهم"
+    assert decimal_to_words("", "5") == "نیم"
+    assert decimal_to_words("", "2") == "دو دهم"
+
+
+@pytest.mark.parametrize(
+    ("number", "country", "words"),
+    [
+        ("09121234567", "", "صفر نهصد و دوازده صد و بیست و سه چهل و پنج شصت و هفت"),
+        ("0912 123 4567", "", "صفر نهصد و دوازده صد و بیست و سه چهل و پنج شصت و هفت"),
+        ("02188776655", "", "صفر بیست و یک هشتاد و هشت هفتاد و هفت شصت و شش پنجاه و پنج"),
+        ("09120501234", "", "صفر نهصد و دوازده صفر پنج صفر دوازده سی و چهار"),
+        ("9121234567", "98", "مثبت نود و هشت نهصد و دوازده صد و بیست و سه چهل و پنج شصت و هفت"),
+    ],
+)
+def test_phone_to_words(number: str, country: str, words: str) -> None:
+    assert phone_to_words(number, country=country) == words
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("$1.5", "یک دلار و پنجاه سنت"),
+        ("$2.05", "دو دلار و پنج سنت"),
+        ("$3.00", "سه دلار"),
+        ("€4.25", "چهار یورو و بیست و پنج سنت"),
+        ("12.5 USD", "دوازده دلار و پنجاه سنت"),
+        ("۹۹.۹۹ دلار", "نود و نه دلار و نود و نه سنت"),
+        ("1.5 تومان", "یک و نیم تومان"),
+    ],
+)
+def test_money_with_cents(text: str, words: str) -> None:
+    from parsi_speech import normalize
+
+    assert normalize(text) == words
 
 
 @pytest.mark.parametrize(

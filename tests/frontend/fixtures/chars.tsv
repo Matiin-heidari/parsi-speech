@@ -6,8 +6,8 @@ input	expected_normalized	expected_phonemes	category	review
 ســـلام	سلام		chars	
 ﻻ	لا		chars	
 ﮐﺘﺎﺏ	کتاب		chars	
-خانۀ من	خانه‌ی من		chars	needs_review
-خانهٔ من	خانه‌ی من		chars	needs_review
+خانۀ من	خانه‌ی من		chars	OK
+خانهٔ من	خانه‌ی من		chars	OK
 اصلاً	اصلاً		chars	
 مُحَمَّد	مُحَمَّد		chars	
 سلام‏	سلام		chars	

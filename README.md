@@ -72,7 +72,7 @@ cat book.txt | parsi normalize --split > sentences.txt
 |---|---|
 | **Characters** | Arabic ي ك → Persian ی ک · Persian/Arabic/Latin digits unified · tatweel, bidi marks and presentation forms removed · ZWNJ look-alikes fixed · useful diacritics (اصلاً، کتابِ) kept |
 | **Half-spaces** | می شود → می‌شود · میخوام → می‌خوام · کتاب ها → کتاب‌ها · بزرگتر → بزرگ‌تر · خانه ی → خانه‌ی, while میز، میوه، تنها and دختر stay intact |
-| **Numbers** | cardinals up to trillions · decimals (۲٫۵ → دو و پنج دهم) · ordinals (۳ام → سوم, ۲۱مین → بیست و یکمین) · negatives · percentages · ranges (۱۰-۲۰ → ده تا بیست) · phone numbers digit by digit |
+| **Numbers** | cardinals up to trillions · decimals (۲٫۵ → دو و نیم, ۲٫۲ → دو و دو دهم) · ordinals (۳ام → سوم, ۲۱مین → بیست و یکمین) · negatives · percentages · ranges (۱۰-۲۰ → ده تا بیست) · phone numbers in spoken groups (۰۹۱۲… → صفر نهصد و دوازده …) · dollars and cents |
 | **Dates and times** | Jalali and Gregorian (detected by year) · ۱۴:۳۰ → چهارده و سی دقیقه · ه.ش، ه.ق، ق.م، م |
 | **Money and units** | $ € £ ریال تومان USD · km, kg, °C, GB, km/h, mAh … |
 | **Latin script** | English pronunciation lexicon (Google → گوگل) · acronyms spelled out (AI → ای‌آی) · rule-based fallback · Finglish detected and converted |

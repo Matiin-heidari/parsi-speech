@@ -11,5 +11,5 @@ input	expected_normalized	expected_phonemes	category	review
 یک ؛ دو	یک؛ دو		punctuation	
 سلام    دنیا	سلام دنیا		punctuation	
    سلام دنیا   	سلام دنیا		punctuation	
-مسیر تهران-مشهد	مسیر تهران مشهد		punctuation	needs_review
+مسیر تهران-مشهد	مسیر تهران مشهد		punctuation	ok
 hello, world	هلو، ورلد		punctuation	

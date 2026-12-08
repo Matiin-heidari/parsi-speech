@@ -137,6 +137,49 @@ def ordinal_words(n: int, *, suffix: str = "م") -> str:
     return words + suffix
 
 
+def _group_words(group: str) -> str:
+    """One spoken group of a phone number: «۱۲۳» -> «صد و بیست و سه», «۰۵» -> «صفر پنج»."""
+    if group.startswith("0"):
+        return digits_to_words(group)
+    return number_to_words(int(group))
+
+
+def _split_rest(digits: str) -> list[str]:
+    """Split a subscriber number as it is read: 1234567 -> 123 45 67, 88776655 -> 88 77 66 55."""
+    groups = []
+    if len(digits) % 2:
+        groups.append(digits[:3])
+        digits = digits[3:]
+    groups += [digits[i : i + 2] for i in range(0, len(digits), 2)]
+    return [g for g in groups if g]
+
+
+def phone_to_words(number: str, *, country: str = "") -> str:
+    """Read a phone number in groups, the way Iranians say it.
+
+    The leading «۰» is read on its own, then the mobile operator code (3 digits)
+    or area code (2 digits), then the rest in groups of two (three first when odd).
+
+    >>> phone_to_words("09121234567")
+    'صفر نهصد و دوازده صد و بیست و سه چهل و پنج شصت و هفت'
+    >>> phone_to_words("021-88776655")
+    'صفر بیست و یک هشتاد و هشت هفتاد و هفت شصت و شش پنجاه و پنج'
+    >>> phone_to_words("912 123 4567", country="98")
+    'مثبت نود و هشت نهصد و دوازده صد و بیست و سه چهل و پنج شصت و هفت'
+    """
+    digits = "".join(ch for ch in number if ch.isdigit())
+    words: list[str] = []
+    if country:
+        words += ["مثبت", number_to_words(int(country))]
+    elif digits.startswith("0"):
+        words.append("صفر")
+        digits = digits[1:]
+    code_len = 3 if digits.startswith("9") else 2
+    words.append(_group_words(digits[:code_len]))
+    words += [_group_words(g) for g in _split_rest(digits[code_len:])]
+    return " ".join(words)
+
+
 def digits_to_words(digits: str) -> str:
     """Read a digit string one digit at a time.
 
@@ -150,16 +193,22 @@ _FRACTION_NAMES = {1: "دهم", 2: "صدم", 3: "هزارم"}
 
 
 def decimal_to_words(integer: str, fraction: str) -> str:
-    """Read a decimal number: «۲.۵» -> «دو و پنج دهم».
+    """Read a decimal number: «۲.۵» -> «دو و نیم», «۲.۲» -> «دو و دو دهم».
 
     >>> decimal_to_words("2", "5")
-    'دو و پنج دهم'
+    'دو و نیم'
+    >>> decimal_to_words("0", "5")
+    'نیم'
+    >>> decimal_to_words("2", "2")
+    'دو و دو دهم'
     >>> decimal_to_words("0", "25")
     'بیست و پنج صدم'
     >>> decimal_to_words("3", "14159")
     'سه ممیز یک چهار یک پنج نه'
     """
     whole = int(integer) if integer else 0
+    if fraction == "5":
+        return "نیم" if whole == 0 else f"{number_to_words(whole)}{_AND}نیم"
     if len(fraction) in _FRACTION_NAMES:
         frac_value = int(fraction)
         if frac_value == 0:
@@ -224,6 +273,8 @@ _CURRENCY_CODES = {
 _CURRENCY_BEFORE = re.compile(rf"([$€£¥₺]) ?({_NUM})")
 _CURRENCY_AFTER = re.compile(rf"({_NUM}) ?([$€£¥₺﷼])")
 _CURRENCY_CODE = re.compile(rf"({_NUM}) ?({'|'.join(_CURRENCY_CODES)})(?![A-Za-z])")
+# «۹۹.۹۹ دلار»: a decimal amount followed by a currency written as a word
+_CURRENCY_WORD = re.compile(rf"([0-9]+\.[0-9]{{1,2}}) (دلار|یورو)(?![{FA_LETTERS}])")
 
 _UNITS = {
     "km/h": "کیلومتر بر ساعت",
@@ -313,11 +364,29 @@ def _sub_time(m: re.Match[str]) -> str:
 
 
 def _sub_phone(m: re.Match[str]) -> str:
-    return digits_to_words(m.group(2))
+    number = m.group(2)
+    if sum(ch.isdigit() for ch in number) >= 10:
+        return phone_to_words(number)
+    return digits_to_words(number)  # short codes such as «۰۰۷»
 
 
 def _sub_intl_phone(m: re.Match[str]) -> str:
-    return f"به{ZWNJ}علاوه {digits_to_words(m.group(1))} {digits_to_words(m.group(2))}"
+    return phone_to_words(m.group(2), country=m.group(1))
+
+
+_CENTS = {"دلار": "سنت", "یورو": "سنت"}
+
+
+def _money(amount: str, currency: str) -> str:
+    """Read an amount: «1.5», «دلار» -> «یک دلار و پنجاه سنت». Other currencies stay decimals."""
+    amount = amount.replace(",", "")
+    integer, dot, fraction = amount.partition(".")
+    sub = _CENTS.get(currency)
+    if dot and sub and 1 <= len(fraction) <= 2:
+        cents = int(fraction.ljust(2, "0"))
+        out = f"{number_to_words(int(integer or 0))} {currency}"
+        return out if cents == 0 else f"{out}{_AND}{number_to_words(cents)} {sub}"
+    return f"{_number_words(amount)} {currency}"
 
 
 def _sub_percent(m: re.Match[str]) -> str:
@@ -364,15 +433,10 @@ def verbalize(text: str) -> str:
     text = _PHONE.sub(_sub_phone, text)
     if "%" in text:
         text = _PERCENT.sub(_sub_percent, text)
-    text = _CURRENCY_BEFORE.sub(
-        lambda m: f"{_number_words(m.group(2))} {_CURRENCY_SYMBOLS[m.group(1)]}", text
-    )
-    text = _CURRENCY_AFTER.sub(
-        lambda m: f"{_number_words(m.group(1))} {_CURRENCY_SYMBOLS[m.group(2)]}", text
-    )
-    text = _CURRENCY_CODE.sub(
-        lambda m: f"{_number_words(m.group(1))} {_CURRENCY_CODES[m.group(2)]}", text
-    )
+    text = _CURRENCY_BEFORE.sub(lambda m: _money(m.group(2), _CURRENCY_SYMBOLS[m.group(1)]), text)
+    text = _CURRENCY_AFTER.sub(lambda m: _money(m.group(1), _CURRENCY_SYMBOLS[m.group(2)]), text)
+    text = _CURRENCY_CODE.sub(lambda m: _money(m.group(1), _CURRENCY_CODES[m.group(2)]), text)
+    text = _CURRENCY_WORD.sub(lambda m: _money(m.group(1), m.group(2)), text)
     text = _UNIT.sub(_sub_unit, text)
     text = _ORDINAL.sub(_sub_ordinal, text)
     if "-" in text or "–" in text:
