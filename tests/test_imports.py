@@ -12,6 +12,7 @@ def test_core_import_pulls_in_no_heavy_or_gpl_modules() -> None:
     code = (
         "import sys, parsi_speech, parsi_speech.cli, parsi_speech.registry, "
         "parsi_speech.tts, parsi_speech.asr;"
+        "parsi_speech.normalize('سلام ۱۲');"
         f"bad = [m for m in sys.modules if m.split('.')[0] in {FORBIDDEN!r}];"
         "print(','.join(bad))"
     )

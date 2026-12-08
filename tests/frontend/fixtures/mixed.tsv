@@ -1,0 +1,26 @@
+input	expected_normalized	expected_phonemes	category	review
+با Google جستجو کن	با گوگل جستجو کن		mixed	
+گوشی iPhone	گوشی آیفون		mixed	
+هوش مصنوعی یا AI	هوش مصنوعی یا ای‌آی		mixed	
+سازمان NASA	سازمان ناسا		mixed	
+فایل PDF	فایل پی‌دی‌اف		mixed	
+شبکه BBC	شبکه بی‌بی‌سی		mixed	
+زبان Python	زبان پایتون		mixed	
+کانال YouTube	کانال یوتیوب		mixed	
+پیام در WhatsApp	پیام در واتس‌اپ		mixed	
+اینترنت 5G	اینترنت فایوجی		mixed	
+بیماری COVID-19	بیماری کووید نوزده		mixed	
+فایل MP3	فایل ام‌پی‌تری		mixed	
+Tesla	تسلا		mixed	
+ok	اوکی		mixed	
+OK بود	اوکی بود		mixed	
+Windows 11	ویندوز یازده		mixed	
+iPhone 15	آیفون پانزده		mixed	
+آپدیت Android	آپدیت اندروید		mixed	
+از ChatGPT پرسیدم	از چت‌جی‌پی‌تی پرسیدم		mixed	
+خرید Bitcoin	خرید بیت‌کوین		mixed	
+دانشگاه MIT	دانشگاه ام‌آی‌تی		mixed	
+سرور Linux	سرور لینوکس		mixed	
+یک فیلم از Netflix	یک فیلم از نتفلیکس		mixed	
+پیام email	پیام ایمیل		mixed	
+Zara	زارا		mixed	OK

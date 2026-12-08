@@ -1,0 +1,7 @@
+input	expected_normalized	expected_phonemes	category	review
+امام علی (ع) فرمود	امام علی علیه‌السلام فرمود		abbreviations	
+پیامبر (ص)	پیامبر صلی‌الله علیه و آله		abbreviations	
+امام خمینی (ره)	امام خمینی رحمة‌الله علیه		abbreviations	OK
+حضرت فاطمه (س)	حضرت فاطمه سلام‌الله علیها		abbreviations	
+امام زمان (عج)	امام زمان عجل‌الله تعالی فرجه		abbreviations	
+قانون اساسی ج.ا.ا	قانون اساسی جمهوری اسلامی ایران		abbreviations	
