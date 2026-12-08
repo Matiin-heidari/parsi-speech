@@ -1,0 +1,7 @@
+parsi-speech
+Copyright 2026 The parsi-speech contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Models downloaded at run time are NOT part of this package and keep their own
+licenses. See MODELS.md for each model's license and required attribution.
