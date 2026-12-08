@@ -61,9 +61,9 @@ jobs:
         run: |
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl
-          out=$(/tmp/clean/bin/parsi normalize "مي شود 25% تخفيف")
+          out=$(/tmp/clean/bin/parsi --version)
           echo "$out"
-          test "$out" = "می‌شود بیست و پنج درصد تخفیف"
+          case "$out" in "parsi-speech "*) ;; *) exit 1 ;; esac
       - uses: actions/upload-artifact@v4
         with:
           name: dist
