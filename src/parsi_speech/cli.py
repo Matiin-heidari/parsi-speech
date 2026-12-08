@@ -94,6 +94,40 @@ def normalize(
             typer.echo(result)
 
 
+@app.command()
+def phonemize(
+    text: Annotated[str | None, typer.Argument(help="Text to convert. Omit to read stdin.")] = None,
+    file: Annotated[
+        Path | None,
+        typer.Option("--file", "-f", exists=True, dir_okay=False, help="Read text from a file."),
+    ] = None,
+    format: Annotated[
+        str,
+        typer.Option(
+            "--format",
+            help="repr1 (ketAb-e xub, Ezafe marked), flat (ketAbe xub) or ipa.",
+        ),
+    ] = "repr1",
+    beams: Annotated[int, typer.Option(min=1, max=8, help="Beam width (1 = fastest).")] = 1,
+    normalize_text: Annotated[
+        bool, typer.Option("--normalize/--no-normalize", help="Normalize the text first.")
+    ] = True,
+) -> None:
+    """Print phonemes with Ezafe marked, one line per input line.
+
+    Example: parsi phonemize "کتاب خوب"   ->   ketAb-e xub
+    The G2P model (33 MB) is downloaded on first use.
+    """
+    from parsi_speech.g2p import G2P
+
+    if format not in ("repr1", "flat", "ipa"):
+        raise typer.BadParameter("--format must be repr1, flat or ipa")
+    g2p = G2P(beams=beams)
+    source = _read_input(text, file)
+    for line in source.splitlines() or [""]:
+        typer.echo(g2p(line, normalize=normalize_text, format=format) if line.strip() else "")  # type: ignore[arg-type]
+
+
 def main() -> None:
     """Entry point for the ``parsi`` console script."""
     _utf8_stdio()
