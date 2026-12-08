@@ -66,6 +66,9 @@ jobs:
           out=$(/tmp/clean/bin/parsi --version)
           echo "$out"
           case "$out" in "parsi-speech "*) ;; *) exit 1 ;; esac
+          out=$(/tmp/clean/bin/parsi normalize "مي شود 25% تخفيف")
+          echo "$out"
+          test "$out" = "می‌شود بیست و پنج درصد تخفیف"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
