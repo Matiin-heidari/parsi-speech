@@ -57,18 +57,43 @@ benchmark (M4) decides whether to keep that split.
 
 | Model | License | Size | Output | Status |
 |---|---|---|---|---|
-| [mehdi-hf/persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny) `3f6994c` | MIT | 33 MB (8.3M params, ByT5) | Romanized "Repr. 1" with explicit Ezafe: `ketAb-e jadid-e man` | **default**: export to ONNX in M2 |
+| [mehdi-hf/persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny) `3f6994c` | MIT | 33 MB (8.3M params, ByT5, fp32 safetensors, sha256 `ae2161d5…`) | Romanized "Repr. 1" with explicit Ezafe: `ketAb-e jadid-e man` | **default**: run in numpy (M2, see below) |
 | [mehdi-hf/persian-g2p-0.6b](https://huggingface.co/mehdi-hf/persian-g2p-0.6b) `5111863` | Apache-2.0 | 1.2 GB (Qwen3-0.6B) | same notation, better Ezafe F1 (88.9 vs 87.1) | **extra** `[g2p-large]` |
-| [mehdi-hf/Homo-GE2PE-Persian-HF](https://huggingface.co/mehdi-hf/Homo-GE2PE-Persian-HF) `333a361` | MIT | 33 MB | internal notation (needs remapping, `1` marks Ezafe) | **rejected**: persian-g2p-tiny is its improved, leak-free successor |
+| [mehdi-hf/Homo-GE2PE-Persian-HF](https://huggingface.co/mehdi-hf/Homo-GE2PE-Persian-HF) `333a361` | MIT | 33 MB | internal notation (needs remapping, `1` marks Ezafe) | **rejected** as a backend: persian-g2p-tiny is its improved, leak-free successor. Used as the **baseline** in `benchmarks/g2p_baseline.py` |
 | [MahtaFetrat/Homo-GE2PE-Persian](https://huggingface.co/MahtaFetrat/Homo-GE2PE-Persian) | MIT, but bundles Parsivar | zip archives | same as above | **rejected**: superseded; bundled code |
 | [Neurai/Persian_G2P](https://huggingface.co/Neurai/Persian_G2P) `2bd9669` | **no license stated** | 2.5 GB | unspecified | **rejected**: no license means no permission |
+
+**Change from the original plan (M2): numpy instead of ONNX.** The plan was to
+export the G2P model to ONNX. The model is so small (2 encoder + 2 decoder
+layers) that a numpy implementation (`src/parsi_speech/g2p/byt5.py`) runs a
+sentence in about 0.08 s greedy / 0.2 s with 4 beams on a laptop CPU. It loads
+the upstream `.safetensors` file directly, so there is no converted file to
+host and no onnxruntime needed for G2P. Its output is identical to
+`transformers` on the first 40 SentenceBench sentences, greedy and beam search
+(`tools/check_g2p_parity.py`).
+
+**G2P benchmark (SentenceBench, 400 sentences, our metric for both models):**
+
+| Model | PER ↓ | PER incl. glottal ↓ | WER ↓ | Ezafe F1 ↑ | Homograph acc. ↑ | s / sentence (CPU) |
+|---|---|---|---|---|---|---|
+| Homo-GE2PE baseline (beams=5, transformers) | 3.23% | 3.44% | 16.81% | 81.13% | **69.34%** | 0.20 |
+| persian-g2p-tiny, numpy, beams=4 | **3.21%** | **3.35%** | **15.62%** | **81.44%** | 68.40% | 0.22 |
+| persian-g2p-tiny, numpy, greedy (default) | 3.27% | 3.40% | 15.69% | 81.15% | 67.92% | 0.08 |
+
+PER and PER-with-glottal match the model card (3.23% / 3.35%). Our Ezafe F1 is
+lower than the card's 87.1% for both models because SentenceBench often writes
+Ezafe without a hyphen (`ruye`, `sobhAneye`), which a strict per-word metric
+counts against a correct `ru-ye`; the comparison between models is like for
+like. Reproduce with `python benchmarks/g2p_bench.py` and
+`python benchmarks/g2p_baseline.py` (the latter needs torch + transformers).
 
 ## Data and lexicons
 
 | Resource | License | Use | Status |
 |---|---|---|---|
-| [MahtaFetrat/HomoRich-G2P-Persian](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) | CC0-1.0 | Lexicon and homograph source for G2P (M2); its `recommended_split/test_set.csv` is a G2P benchmark | **use** |
+| [MahtaFetrat/HomoRich-G2P-Persian](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) `21b189a` | CC0-1.0 | Training data of persian-g2p-tiny, so not used as a separate lexicon (it would add nothing the model has not seen); users add their own words through `G2P(lexicon=...)` | **use** (via the model) |
 | [MahtaFetrat/KaamelDict](https://huggingface.co/datasets/MahtaFetrat/KaamelDict) | GPL | Pronunciation lexicon | **rejected** for shipping (GPL); may be used offline for evaluation only |
+| [MahtaFetrat/SentenceBench](https://huggingface.co/datasets/MahtaFetrat/SentenceBench) `7662d42` | GPL | G2P benchmark (400 sentences: homographs, ManaTTS, Common Voice) | **evaluation only**: downloaded by `benchmarks/g2p_bench.py` at run time, never committed or shipped |
 | [Hazm](https://pypi.org/project/hazm/) 0.12.1 | MIT | Normalizer used as the baseline in the front-end benchmark | **use** (benchmark only, not a dependency) |
 | [Parsivar](https://pypi.org/project/parsivar/) 0.2.3.1 | not stated on PyPI | Second normalizer baseline | **later**: confirm license before running it in CI |
 | [google/fleurs](https://huggingface.co/datasets/google/fleurs) `fa_ir` | CC-BY-4.0 | ASR benchmark (M4) | **use** |
@@ -77,6 +102,10 @@ benchmark (M4) decides whether to keep that split.
 | [PartAI/PSRB](https://huggingface.co/datasets/PartAI/PSRB) (1-hour sample) | research and educational use only | Noisy, mixed ASR benchmark | **evaluation only**: run it, never redistribute it |
 
 ## Attribution required by default models
+
+- **persian-g2p-tiny** (MIT): by mehdi-hf, fine-tuned from Homo-GE2PE
+  (Elnaz Rahmati, Mahta Fetrat Qharabagh et al., "Fast, Not Fancy",
+  arXiv:2505.12973) on HomoRich (CC0).
 
 - **alifthi/persian-TTS** (CC-BY-4.0): "Persian VITS TTS — created by Ali Fathi
   (https://github.com/alifthi)", plus LibriTTS-R (Zen et al., Koizumi et al.)

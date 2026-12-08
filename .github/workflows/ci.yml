@@ -22,8 +22,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -e ".[dev]"
-      - run: ruff check src tests benchmarks
-      - run: ruff format --check src tests benchmarks
+      - run: ruff check src tests benchmarks tools
+      - run: ruff format --check src tests benchmarks tools
       - run: mypy
 
   test:
@@ -44,6 +44,11 @@ jobs:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
       - run: python -m pip install -e ".[dev]"
+      - name: Cache downloaded models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/parsi-speech
+          key: models-${{ hashFiles('src/parsi_speech/models.py') }}
       - name: Tests (incl. doctests and the 10k-sentence speed check)
         run: python -m pytest tests src --doctest-modules --cov=parsi_speech --cov-report=term-missing
       - name: Front-end coverage must stay >= 85%
@@ -69,6 +74,9 @@ jobs:
           out=$(/tmp/clean/bin/parsi normalize "مي شود 25% تخفيف")
           echo "$out"
           test "$out" = "می‌شود بیست و پنج درصد تخفیف"
+          out=$(/tmp/clean/bin/parsi phonemize "کتاب خوب")
+          echo "$out"
+          test "$out" = "ketAb-e xub"
       - uses: actions/upload-artifact@v4
         with:
           name: dist

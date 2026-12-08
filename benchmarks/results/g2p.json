@@ -1,0 +1,49 @@
+{
+  "benchmark": "SentenceBench (MahtaFetrat/SentenceBench @ 7662d42)",
+  "results": {
+    "persian-g2p-tiny (numpy, beams=1)": {
+      "sentences": 400,
+      "per": 3.27,
+      "per_glottal": 3.4,
+      "wer": 15.69,
+      "ezafe_precision": 77.44,
+      "ezafe_recall": 85.23,
+      "ezafe_f1": 81.15,
+      "homograph_accuracy": 67.92,
+      "homograph_sentences": 212,
+      "seconds_per_sentence": 0.0779
+    },
+    "persian-g2p-tiny (numpy, beams=4)": {
+      "sentences": 400,
+      "per": 3.21,
+      "per_glottal": 3.35,
+      "wer": 15.62,
+      "ezafe_precision": 77.42,
+      "ezafe_recall": 85.91,
+      "ezafe_f1": 81.44,
+      "homograph_accuracy": 68.4,
+      "homograph_sentences": 212,
+      "seconds_per_sentence": 0.2189
+    }
+  },
+  "reported_by_model_card": {
+    "persian-g2p-tiny": {
+      "per": 3.23,
+      "per_glottal": 3.35,
+      "wer": 15.37,
+      "ezafe_f1": 87.1
+    },
+    "Homo-GE2PE (baseline)": {
+      "per": 3.21,
+      "per_glottal": 3.39,
+      "wer": 16.04,
+      "ezafe_f1": 86.76
+    }
+  },
+  "environment": {
+    "parsi-speech": "0.1.0.dev0",
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel"
+  }
+}

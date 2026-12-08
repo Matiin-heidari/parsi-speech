@@ -33,6 +33,8 @@ class ModelInfo:
     size_mb: int
     extra: str | None = None
     attribution: str | None = None
+    #: (path in the repo, sha256) for every file the backend needs.
+    files: tuple[tuple[str, str], ...] = ()
 
     @property
     def commercial_ok(self) -> bool:
@@ -61,3 +63,23 @@ def cache_dir() -> Path:
     """Where models are downloaded: ``$PARSI_SPEECH_HOME`` or ``~/.cache/parsi-speech``."""
     env = os.environ.get("PARSI_SPEECH_HOME")
     return Path(env).expanduser() if env else Path.home() / ".cache" / "parsi-speech"
+
+
+def get(name: str) -> ModelInfo:
+    """The registered model called ``name``.
+
+    >>> get("persian-g2p-tiny").license
+    'mit'
+    """
+    _load_builtin()
+    try:
+        return REGISTRY[name]
+    except KeyError:
+        known = ", ".join(sorted(REGISTRY)) or "none"
+        raise KeyError(f"unknown model {name!r} (known: {known})") from None
+
+
+def _load_builtin() -> None:
+    """Register the built-in models on first use (importing them is cheap)."""
+    if "persian-g2p-tiny" not in REGISTRY:
+        from parsi_speech import models  # noqa: F401  (registers on import)
