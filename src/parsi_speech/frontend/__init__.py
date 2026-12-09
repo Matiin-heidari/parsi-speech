@@ -7,6 +7,7 @@ Each stage can be turned off on its own:
 3. ``verbalize`` numbers, dates, times, money, units, abbreviations (:mod:`.numbers`)
 4. ``english`` / ``finglish``  Latin-script words (:mod:`.mixed`)
 5. ``punctuation``  punctuation and spacing (:mod:`.punctuation`)
+6. ``style``     ``"informal"`` turns on spoken pronunciation (:mod:`.colloquial`)
 
 Sentence splitting (:func:`split_sentences`) is separate, because it returns
 a list rather than text.
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from parsi_speech.frontend.chars import normalize_chars, to_latin_digits, to_persian_digits
+from parsi_speech.frontend.colloquial import to_informal
 from parsi_speech.frontend.mixed import convert_latin
 from parsi_speech.frontend.numbers import number_to_words, verbalize
 from parsi_speech.frontend.punctuation import clean_spaces, fix_punctuation
@@ -32,6 +34,7 @@ __all__ = [
 ]
 
 Digits = Literal["fa", "latin"]
+Style = Literal["formal", "informal"]
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,7 @@ class Normalizer:
     punctuation: bool = True
     keep_diacritics: bool = True
     digits: Digits = "fa"
+    style: Style = "formal"
 
     def __call__(self, text: str) -> str:
         text = normalize_chars(text, keep_diacritics=self.keep_diacritics)
@@ -59,6 +63,8 @@ class Normalizer:
         if self.english or self.finglish:
             text = convert_latin(text, english=self.english, finglish=self.finglish)
         text = fix_punctuation(text) if self.punctuation else clean_spaces(text)
+        if self.style == "informal":
+            text = to_informal(text)
         return to_persian_digits(text) if self.digits == "fa" else to_latin_digits(text)
 
 
@@ -75,6 +81,7 @@ def normalize(
     punctuation: bool = True,
     keep_diacritics: bool = True,
     digits: Digits = "fa",
+    style: Style = "formal",
 ) -> str:
     """Normalize Persian text so a TTS voice reads it correctly.
 
@@ -87,6 +94,8 @@ def normalize(
         punctuation: Normalize punctuation marks and spacing.
         keep_diacritics: Keep fatha, kasra, damma, tanwin and shadda.
         digits: Script for any digits left in the output ("fa" or "latin").
+        style: ``"formal"`` (as written, like a newsreader) or ``"informal"``
+            (spoken pronunciation: «چهارده» -> «چارده», «می‌خواهم» -> «می‌خوام»).
 
     Returns:
         The normalized text.
@@ -95,8 +104,10 @@ def normalize(
     'می\u200cشود بیست و پنج درصد تخفیف'
     >>> normalize("امروز ۱۲ آذر ۱۴۰۵ است.")
     'امروز دوازده آذر هزار و چهارصد و پنج است.'
+    >>> normalize("ساعت ۱۴ می‌خواهم بروم.", style="informal")
+    'ساعت چارده می‌خوام برم.'
     """
-    options = (zwnj, verbalize, english, finglish, punctuation, keep_diacritics, digits)
-    if options == (True, True, True, True, True, True, "fa"):
+    options = (zwnj, verbalize, english, finglish, punctuation, keep_diacritics, digits, style)
+    if options == (True, True, True, True, True, True, "fa", "formal"):
         return _DEFAULT(text)
     return Normalizer(*options)(text)

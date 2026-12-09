@@ -7,6 +7,35 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- M3, text-to-speech: `ps.say()`, `ps.voices()` and `parsi say` / `parsi voices`.
+  Four CPU voices run with onnxruntime: persian-tts (alifthi, CC-BY-4.0,
+  7 speakers, the default), and Piper amir, ganji and ganji-adabi (MIT).
+  They were trained on espeak-ng phonemes; parsi-speech produces the same
+  symbols from its own G2P (`tts/espeak_style.py`), so espeak-ng (GPL) is
+  never needed. Text of any length is split into sentences, synthesized,
+  trimmed and joined with natural pauses and fades into one clip.
+- `ps.audio.Audio` (`.save()`, `.samples`, `.sample_rate`, `.duration`),
+  WAV writing and resampling with no extra dependency.
+- Shenava FastConformer ASR (Apache-2.0) in onnxruntime, used by the TTS
+  benchmark (`benchmarks/tts_bench.py`): ASR character error rate on 100
+  fixture sentences, with espeak-ng as the baseline front-end.
+- `tools/espeak_compare.py`: our espeak-style phonemes against espeak-ng.
+- G2P fixes from the first listening review: a built-in list of known model
+  mistakes (`frontend/data/g2p_corrections.tsv`: صفر، رفتم، می‌خوام …), the
+  Ezafe hyphen restored where the model leaves it out (`sA?ate` → `sA?at-e`,
+  `kuCehAye` → `kuCehA-ye`), «و» read `o`, and a pause after a time word
+  before a date («امروز، هجده آذر»).
+- Informal style: `ps.say(text, style="informal")`, `parsi say --informal`,
+  `ps.normalize(text, style="informal")`. Everyday pronunciation (چارده،
+  پنجا، می‌خوام، می‌دونم، خوبه، اون، خونه) without rewriting the grammar.
+  Formal (newsreader / audiobook) stays the default.
+- Numbers no longer take a stray Ezafe (`SiS-e gigAbAyt`), except before a
+  month name (`hejdah-e ?Azar`).
+- Listening review round 1: vowel-initial words start with a glottal stop for
+  the Piper voices (clearer, and words no longer run together), a short break
+  between words, Ezafe after fractions («دو دهمِ درصد»), and corrections for
+  سرانجام and گوگل. Our phonemes now match espeak-ng's intelligibility.
+- Finglish: two-letter vowels (khoob, sheer) and personal endings (khoobam → خوبم).
 - M2, G2P with Ezafe: `ps.phonemize()`, `ps.G2P` and `parsi phonemize`.
   The default model, persian-g2p-tiny (MIT, 33 MB), is downloaded on first use
   (pinned revision, sha256-checked) and runs in numpy: no PyTorch, no
@@ -20,7 +49,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - Phone numbers are read in spoken groups, «۲٫۵» as «دو و نیم», and dollar and
   euro amounts with cents (owner's fixture review).
-- numpy is now a core dependency (imported only when a model is used).
+- numpy and onnxruntime are now core dependencies (imported only when a model
+  is used).
 
 - M1, front-end v0.1: `ps.normalize()`, `ps.split_sentences()`, `ps.Normalizer`
   and `parsi normalize`. Stages: character normalization, half-space repair,

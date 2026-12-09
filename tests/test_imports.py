@@ -5,7 +5,16 @@ from __future__ import annotations
 import subprocess
 import sys
 
-FORBIDDEN = ("espeak", "espeakng", "phonemizer", "piper", "torch", "numpy", "transformers")
+FORBIDDEN = (
+    "espeak",
+    "espeakng",
+    "phonemizer",
+    "piper",
+    "torch",
+    "numpy",
+    "onnxruntime",
+    "transformers",
+)
 
 
 def test_core_import_pulls_in_no_heavy_or_gpl_modules() -> None:

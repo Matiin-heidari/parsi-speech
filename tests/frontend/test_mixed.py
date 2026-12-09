@@ -39,7 +39,14 @@ def test_spell_acronym() -> None:
 
 @pytest.mark.parametrize(
     ("word", "expected"),
-    [("salam", "سلام"), ("ketab", "کتاب"), ("dorost", "درست"), ("aab", "آب")],
+    [
+        ("salam", "سلام"),
+        ("ketab", "کتاب"),
+        ("dorost", "درست"),
+        ("aab", "آب"),
+        ("khoobam", "خوبم"),  # known word + ending
+        ("sheer", "شیر"),  # two-letter vowel
+    ],
 )
 def test_finglish_to_persian(word: str, expected: str) -> None:
     assert finglish_to_persian(word) == expected
