@@ -146,13 +146,43 @@ def _ast(match: re.Match[str]) -> str:
     return word + "ست"  # اینجا است -> اینجاست
 
 
-def to_informal(text: str) -> str:
+def to_informal(text: str, *, copula: bool = True) -> str:
     """Spoken (informal) pronunciation of formal Persian text.
+
+    ``copula=False`` leaves «است» as it is; speech does that and shortens it
+    after the pronunciation is known (:func:`contract_copula`), because «آسمان
+    صافه» reads as a noun phrase (آسمانِ صافه) while «آسمان صاف است» does not.
 
     >>> to_informal("چهارده نفر می‌خواهند به خانه بروند.")
     'چارده نفر می‌خوان به خونه برن.'
     >>> to_informal("هوا خوب است و او نمی‌داند.")
     'هوا خوبه و او نمی‌دونه.'
+    >>> to_informal("هوا خوب است.", copula=False)
+    'هوا خوب است.'
     """
-    text = _AST.sub(_ast, text)
+    if copula:
+        text = _AST.sub(_ast, text)
     return _WORD.sub(lambda m: _spoken_word(m.group(0)), text)
+
+
+_AST_PHONEMES = re.compile(r"(\S+) \?ast(?=$|[\s.,!?،؛؟])")
+
+
+def _contract(match: re.Match[str]) -> str:
+    word = match.group(1)
+    if word[-1] in "eAuo":
+        return word + "st"  # xaste ?ast -> xastest, ?injA ?ast -> ?injAst
+    if word[-1] == "i":
+        return word + "ye"  # ketAbi ?ast -> ketAbiye
+    return word + "e"  # xub ?ast -> xube
+
+
+def contract_copula(phonemes: str) -> str:
+    """Shorten «است» the spoken way, in Repr. 1 phonemes.
+
+    >>> contract_copula("?AsemAn sAf ?ast va havA garm ?ast.")
+    '?AsemAn sAfe va havA garme.'
+    >>> contract_copula("?injA ?ast، xaste ?ast، ketAbi ?ast")
+    '?injAst، xastest، ketAbiye'
+    """
+    return _AST_PHONEMES.sub(_contract, phonemes)
