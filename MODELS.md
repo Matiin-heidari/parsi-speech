@@ -42,7 +42,8 @@ reference to check the mapping, and is never imported by the package.
 rewrites Repr. 1 in espeak-ng's symbols (`A→ɑ`, `C→tʃ`, `q→q1` …) and copies
 its conventions, measured over 2,911 SentenceBench words: stress on the
 next-to-last vowel of the stem, no stress on function words, a long final
-`eː`, no word-initial glottal stop, «و» as `vˈa`. Each choice was checked by
+`eː`, no word-initial glottal stop. «و» is read `o` (espeak-ng says `vˈa`,
+which sounds wrong, e.g. in numbers). Each choice was checked by
 the ASR error rate of the synthesized speech; dropping stress costs about 4
 CER points, final-syllable stress about 3. `tools/espeak_compare.py`
 compares word by word with espeak-ng (61% identical words; most differences

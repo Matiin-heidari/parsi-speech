@@ -43,7 +43,7 @@ UNSTRESSED = frozenset(
     }
 )  # fmt: skip
 #: Words whose espeak-ng form does not follow the rules above.
-SPECIAL = {"?o": "vˈa", "?in": "iːn", "tA": "tɑː", "yA": "jɑː", "?ey": "ej"}
+SPECIAL = {"?o": "o", "?in": "iːn", "tA": "tɑː", "yA": "jɑː", "?ey": "ej"}
 _PUNCT = {"،": ",", "؛": ";", "؟": "?", ".": ".", "!": "!", ":": ":"}
 _WORD = re.compile(r"([^\s،؛؟.!:]+)|([،؛؟.!:]+)|(\s+)")
 

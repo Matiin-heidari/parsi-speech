@@ -20,6 +20,12 @@ All notable changes to this project are documented here. The format follows
   benchmark (`benchmarks/tts_bench.py`): ASR character error rate on 100
   fixture sentences, with espeak-ng as the baseline front-end.
 - `tools/espeak_compare.py`: our espeak-style phonemes against espeak-ng.
+- G2P fixes from the first listening review: a built-in list of known model
+  mistakes (`frontend/data/g2p_corrections.tsv`: صفر، رفتم، می‌خوام …), the
+  Ezafe hyphen restored where the model leaves it out (`sA?ate` → `sA?at-e`,
+  `kuCehAye` → `kuCehA-ye`), «و» read `o`, and a pause after a time word
+  before a date («امروز، هجده آذر»).
+- Finglish: two-letter vowels (khoob, sheer) and personal endings (khoobam → خوبم).
 - M2, G2P with Ezafe: `ps.phonemize()`, `ps.G2P` and `parsi phonemize`.
   The default model, persian-g2p-tiny (MIT, 33 MB), is downloaded on first use
   (pinned revision, sha256-checked) and runs in numpy: no PyTorch, no

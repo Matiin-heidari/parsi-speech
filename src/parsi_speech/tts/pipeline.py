@@ -29,6 +29,29 @@ _PAUSES = {"?": 0.45, "؟": 0.45, "!": 0.4, ".": 0.4, "؛": 0.3, ";": 0.3, "،":
 _PARAGRAPH_PAUSE = 0.7
 
 
+_TIME_WORDS = "امروز|امشب|دیروز|دیشب|فردا|پریروز|پس‌فردا|امسال|پارسال"
+_NUMBER_WORDS = (
+    "یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|یازده|دوازده|سیزده|چهارده|پانزده|شانزده|"
+    "هفده|هجده|نوزده|بیست|سی"
+)
+_TIME_THEN_DATE = re.compile(rf"^((?:{_TIME_WORDS})) (?=(?:{_NUMBER_WORDS})(?:\s|$))")
+
+
+def phrase_breaks(sentence: str) -> str:
+    """Add the short pause a reader makes, so words do not run together.
+
+    A time word that opens a sentence is set off from the date after it;
+    without the pause the voice glides into the number and «امروز» sounds
+    like «امروزِ».
+
+    >>> phrase_breaks("امروز هجده آذر است.")
+    'امروز، هجده آذر است.'
+    >>> phrase_breaks("امروز هوا خوب است.")
+    'امروز هوا خوب است.'
+    """
+    return _TIME_THEN_DATE.sub(lambda m: m.group(1) + "، ", sentence)
+
+
 @dataclass(frozen=True)
 class VoiceInfo:
     """A voice ``ps.say(voice=...)`` accepts."""
@@ -106,7 +129,7 @@ class Synthesizer:
 
     def phonemes(self, sentence: str, *, input_type: str = "phonemes") -> str:
         """What the voice reads for one normalized sentence."""
-        repr1 = self.g2p(sentence, normalize=False)
+        repr1 = self.g2p(phrase_breaks(sentence), normalize=False)
         return to_espeak(repr1) if input_type == "phonemes" else repr1
 
     def say(

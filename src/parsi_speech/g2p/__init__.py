@@ -9,8 +9,9 @@ Text is normalized first (numbers, dates, half-spaces ...), then cut into
 clauses at punctuation, and each clause is converted on its own. Punctuation
 is kept in the output, because TTS voices use it for pauses.
 
-A user lexicon overrides the model for single words (names, brands, rare
-words); Ezafe is still taken from the model.
+A lexicon overrides the model for single words: a small built-in list of
+known model mistakes (``frontend/data/g2p_corrections.tsv``) plus the user's
+own entries (names, brands, rare words). Ezafe is still taken from the model.
 """
 
 from __future__ import annotations
@@ -71,7 +72,9 @@ class G2P:
     ) -> None:
         self.model_name = model
         self.beams = beams
-        self.lexicon: dict[str, str] = dict(lexicon or {})
+        from parsi_speech.frontend.lexicon import word_map
+
+        self.lexicon: dict[str, str] = {**word_map("g2p_corrections.tsv"), **(lexicon or {})}
         self._model: object | None = None
         self._lock = threading.Lock()
         self._cache: dict[str, str] = {}
@@ -104,7 +107,7 @@ class G2P:
         assert isinstance(model, ByT5)
         ids = encode_bytes(clause)
         out = decode_bytes(model.generate(ids, beams=self.beams, max_new_tokens=len(ids) + 64))
-        result = self._apply_lexicon(clause, " ".join(out.split()))
+        result = self._apply_lexicon(clause, _mark_ezafe(clause, " ".join(out.split())))
         if len(self._cache) < 50_000:
             self._cache[clause] = result
         return result
@@ -154,6 +157,52 @@ class G2P:
     def phonemize_many(self, texts: Iterable[str], **kwargs: object) -> list[str]:
         """Convert several texts with the same options."""
         return [self(t, **kwargs) for t in texts]  # type: ignore[arg-type]
+
+
+_NO_FINAL_VOWEL = frozenset("ابپتثجچحخدذرزژسشصضطظعغفقکگلمن")
+#: Words whose final «ی» is part of the word, not an Ezafe.
+_OWN_YE = frozenset({"برای", "دارای"})
+_DIACRITICS = "ًٌٍَُِّْ"
+
+
+def _mark_ezafe(clause: str, phonemes: str) -> str:
+    """Add the hyphen the model sometimes leaves out: ``sA?ate`` -> ``sA?at-e``.
+
+    A word whose last letter cannot carry a final ``e`` (``ساعت``) but whose
+    phonemes end in ``e`` has an unwritten Ezafe. Only used when the words of
+    the clause and of the output line up one to one.
+
+    >>> _mark_ezafe("ساعت چهارده", "sA?ate CahArdah")
+    'sA?at-e CahArdah'
+    >>> _mark_ezafe("خانه بزرگ", "xAne bozorg")
+    'xAne bozorg'
+    >>> _mark_ezafe("کوچه‌های باریک", "kuCehAye bArik")
+    'kuCehA-ye bArik'
+    """
+    words, prons = clause.split(), phonemes.split()
+    if len(words) != len(prons):
+        return phonemes
+    out = []
+    for word, pron in zip(words, prons, strict=True):
+        bare = word.rstrip(_DIACRITICS)
+        if (
+            "-" not in pron
+            and pron.endswith("e")
+            and len(pron) > 2
+            and bare
+            and bare[-1] in _NO_FINAL_VOWEL
+        ):
+            out.append(pron[:-1] + "-e")
+        elif (
+            "-" not in pron
+            and bare.endswith("ی")
+            and pron.endswith(("Aye", "uye"))
+            and bare not in _OWN_YE
+        ):
+            out.append(pron[:-2] + "-ye")  # کوچه‌های باریک, موی سیاه
+        else:
+            out.append(pron)
+    return " ".join(out)
 
 
 def _cut(words: list[str]) -> list[list[str]]:

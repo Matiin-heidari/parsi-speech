@@ -18,7 +18,7 @@ from parsi_speech.tts.espeak_style import to_espeak, word_to_espeak
         ("?ast", "ˈast"),  # no glottal stop at the start
         ("so?Al", "sˈoʔɑl"),
         ("rA", "rɑ"),  # function word: unstressed
-        ("?o", "vˈa"),  # "و" as the voices were trained
+        ("?o", "o"),  # "و" as spoken: devist-o panjAh, not devist va
         ("Zarf", "ʒˈarf"),
     ],
 )
