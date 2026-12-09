@@ -28,7 +28,7 @@ def test_voice_lists_agree() -> None:
 
 
 def test_phonemes_for_a_sentence(synth: Synthesizer) -> None:
-    assert synth.phonemes("کتاب خوب") == "kˈetɑbe xˈuːb"
+    assert synth.phonemes("کتاب خوب") == "kˈetɑbe  xˈuːb"
 
 
 def test_say_returns_clean_audio(synth: Synthesizer, tmp_path: Path) -> None:

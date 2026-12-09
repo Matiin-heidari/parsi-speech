@@ -64,12 +64,20 @@ class VoiceInfo:
     attribution: str | None = None
 
 
-def _piper_factory(name: str, onnx_file: str, speaker: str | None = None) -> Callable[[], Any]:
+def _piper_factory(
+    name: str, onnx_file: str, speaker: str | None = None, *, glottal_onset: bool = True
+) -> Callable[[], Any]:
     def make() -> Any:
         from parsi_speech import registry
         from parsi_speech.tts.piper import PiperVoice
 
-        return PiperVoice(registry.get(name), onnx_file, onnx_file + ".json", speaker=speaker)
+        return PiperVoice(
+            registry.get(name),
+            onnx_file,
+            onnx_file + ".json",
+            speaker=speaker,
+            glottal_onset=glottal_onset,
+        )
 
     return make
 
@@ -79,7 +87,10 @@ def _piper_path(voice: str) -> str:
 
 
 _FACTORIES: dict[str, Callable[[], Any]] = {
-    "persian-tts": _piper_factory("persian-tts", "onnx/model.onnx", speaker="mana"),
+    # Measured: a word-initial glottal stop makes this voice less clear (see espeak_style).
+    "persian-tts": _piper_factory(
+        "persian-tts", "onnx/model.onnx", speaker="mana", glottal_onset=False
+    ),
     "amir": _piper_factory("amir", _piper_path("amir")),
     "ganji": _piper_factory("ganji", _piper_path("ganji")),
     "ganji-adabi": _piper_factory("ganji-adabi", _piper_path("ganji_adabi")),
@@ -127,10 +138,10 @@ class Synthesizer:
                     raise ValueError(f"unknown voice {name!r} (available: {known})")
             return self._voices[name]
 
-    def phonemes(self, sentence: str, *, input_type: str = "phonemes") -> str:
+    def phonemes(self, sentence: str, *, input_type: str = "phonemes", glottal: bool = True) -> str:
         """What the voice reads for one normalized sentence."""
         repr1 = self.g2p(phrase_breaks(sentence), normalize=False)
-        return to_espeak(repr1) if input_type == "phonemes" else repr1
+        return to_espeak(repr1, glottal=glottal) if input_type == "phonemes" else repr1
 
     def say(
         self,
@@ -179,7 +190,7 @@ def _synthesize(
     reference: str | Path | None,
 ) -> np.ndarray:
     if backend.input_type == "phonemes":
-        text = synth.phonemes(sentence)
+        text = synth.phonemes(sentence, glottal=getattr(backend, "glottal_onset", True))
     elif backend.input_type == "repr1":
         text = synth.phonemes(sentence, input_type="repr1")
     else:

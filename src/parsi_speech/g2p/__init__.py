@@ -225,6 +225,9 @@ def _number_words() -> tuple[frozenset[str], frozenset[str]]:
     return frozenset(cardinals), months
 
 
+_FRACTIONS = frozenset({"دهم", "صدم", "هزارم"})
+
+
 def _number_ezafe(clause: str, phonemes: str) -> str:
     """Drop an Ezafe the model put on a number, unless a month follows.
 
@@ -235,6 +238,8 @@ def _number_ezafe(clause: str, phonemes: str) -> str:
     'SeS gigAbAyt'
     >>> _number_ezafe("هجده آذر", "hejdah-e ?Azar")
     'hejdah-e ?Azar'
+    >>> _number_ezafe("دو دهم درصد", "do dahom darsad")
+    'do dahom-e darsad'
     """
     words, prons = clause.split(), phonemes.split()
     if len(words) != len(prons):
@@ -246,6 +251,14 @@ def _number_ezafe(clause: str, phonemes: str) -> str:
         stem, ezafe = split_ezafe(pron)
         if ezafe and word in cardinals and following not in months:
             out.append(stem)
+        elif (
+            not ezafe
+            and word in _FRACTIONS
+            and following
+            and following not in cardinals
+            and following != "و"
+        ):
+            out.append(pron + "-e")  # دو دهمِ درصد
         else:
             out.append(pron)
     return " ".join(out)

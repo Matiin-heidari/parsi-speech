@@ -117,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
     results: dict[str, dict[str, object]] = {}
     for voice_name in args.voices:
         voice = synth.voice(voice_name)
+        glottal = getattr(voice, "glottal_onset", True)
+        frontends["parsi-speech"] = lambda t, g=glottal: synth.phonemes(
+            parsi_speech.normalize(t), glottal=g
+        )
         for fe_name, frontend in frontends.items():
             errors = total = 0
             audio_s = synth_s = 0.0

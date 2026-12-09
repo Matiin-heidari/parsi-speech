@@ -32,12 +32,14 @@ class PiperVoice:
         onnx_file: Path of the ``.onnx`` file inside the repo.
         config_file: Path of the ``.onnx.json`` file inside the repo.
         speaker: Default speaker name for multi-speaker models.
+        glottal_onset: Start vowel-initial words with ``ʔ`` (clearer for some voices).
     """
 
     info: ModelInfo
     onnx_file: str
     config_file: str
     speaker: str | None = None
+    glottal_onset: bool = True
     input_type: str = "phonemes"
     supports_cloning: bool = False
     _session: Any = field(default=None, repr=False)

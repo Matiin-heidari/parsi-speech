@@ -15,7 +15,7 @@ from parsi_speech.tts.espeak_style import to_espeak, word_to_espeak
         ("Cetor", "tʃˈetor"),
         ("jadid", "dʒˈadid"),
         ("qazA", "q1ˈazɑ"),
-        ("?ast", "ˈast"),  # no glottal stop at the start
+        ("?ast", "ʔˈast"),  # glottal onset keeps words apart
         ("so?Al", "sˈoʔɑl"),
         ("rA", "rɑ"),  # function word: unstressed
         ("?o", "o"),  # "و" as spoken: devist-o panjAh, not devist va
@@ -26,5 +26,11 @@ def test_words(repr1: str, expected: str) -> None:
     assert word_to_espeak(repr1) == expected
 
 
+def test_glottal_onset_can_be_turned_off() -> None:
+    assert word_to_espeak("?ast", glottal=False) == "ˈast"
+    assert word_to_espeak("?in", glottal=False) == "iːn"
+    assert to_espeak("?ast", glottal=False) == "ˈast"
+
+
 def test_sentence_punctuation_is_ascii() -> None:
-    assert to_espeak("salAm، xubi؟") == "sˈalɑm, xˈuːbi?"
+    assert to_espeak("salAm، xubi؟") == "sˈalɑm,  xˈuːbi?"  # two spaces: a short break
