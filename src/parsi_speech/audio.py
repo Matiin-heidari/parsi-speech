@@ -6,10 +6,12 @@ no extra package. Samples are mono float32 in [-1, 1].
 
 from __future__ import annotations
 
+import struct
 import wave
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 import numpy as np
 import numpy.typing as npt
@@ -59,22 +61,59 @@ class Audio:
         sounddevice.play(self.samples, self.sample_rate, blocking=True)
 
 
-def load_wav(path: str | Path) -> Audio:
-    """Read a PCM WAV file (8/16/32-bit, any channel count; channels are averaged)."""
-    with wave.open(str(path), "rb") as f:
-        rate, width, channels = f.getframerate(), f.getsampwidth(), f.getnchannels()
-        raw = f.readframes(f.getnframes())
-    if width == 1:
-        x = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
-    elif width == 2:
-        x = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
-    elif width == 4:
-        x = np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
-    else:
-        raise ValueError(f"{path}: unsupported sample width {width}")
+_PCM, _FLOAT, _EXTENSIBLE = 1, 3, 0xFFFE
+
+
+def load_wav(path: str | Path | BinaryIO) -> Audio:
+    """Read a WAV file or file object: 8/16/24/32-bit PCM or 32/64-bit float.
+
+    Channels are averaged to mono.
+    """
+    data: bytes = path.read() if not isinstance(path, (str, Path)) else Path(path).read_bytes()
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ValueError("not a WAV file")
+    fmt: tuple[int, int, int, int] | None = None
+    raw = b""
+    pos = 12
+    while pos + 8 <= len(data):
+        chunk, size = data[pos : pos + 4], struct.unpack("<I", data[pos + 4 : pos + 8])[0]
+        body = data[pos + 8 : pos + 8 + size]
+        if chunk == b"fmt ":
+            tag, channels, rate = struct.unpack("<HHI", body[:8])
+            bits = struct.unpack("<H", body[14:16])[0]
+            if tag == _EXTENSIBLE and len(body) >= 26:
+                tag = struct.unpack("<H", body[24:26])[0]
+            fmt = (tag, channels, rate, bits)
+        elif chunk == b"data":
+            raw = body
+        pos += 8 + size + (size & 1)
+    if fmt is None:
+        raise ValueError("WAV file has no fmt chunk")
+    tag, channels, rate, bits = fmt
+    x = _decode_samples(raw, tag, bits)
     if channels > 1:
-        x = x.reshape(-1, channels).mean(axis=1)
+        x = x[: len(x) - len(x) % channels].reshape(-1, channels).mean(axis=1)
     return Audio(x.astype(np.float32), rate)
+
+
+def _decode_samples(raw: bytes, tag: int, bits: int) -> Samples:
+    if tag == _FLOAT and bits in (32, 64):
+        return np.frombuffer(raw, dtype="<f4" if bits == 32 else "<f8").astype(np.float32)
+    if tag != _PCM:
+        raise ValueError(f"unsupported WAV encoding {tag} (convert to PCM or float)")
+    if bits == 8:
+        return (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    if bits == 16:
+        return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+    if bits == 24:
+        b = np.frombuffer(raw[: len(raw) - len(raw) % 3], dtype=np.uint8).reshape(-1, 3)
+        ints = (b[:, 0].astype(np.int32) | (b[:, 1].astype(np.int32) << 8)) | (
+            b[:, 2].astype(np.int8).astype(np.int32) << 16
+        )
+        return ints.astype(np.float32) / 8388608.0
+    if bits == 32:
+        return np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+    raise ValueError(f"unsupported WAV sample size {bits} bits")
 
 
 def resample(x: Samples, src_rate: int, dst_rate: int) -> Samples:

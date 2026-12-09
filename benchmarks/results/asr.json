@@ -1,0 +1,18 @@
+{
+  "benchmark": "FLEURS fa_ir test, first 300 utterances (rev 70bb2e8)",
+  "results": {
+    "shenava-fa-115m": {
+      "utterances": 300,
+      "wer": 12.03,
+      "cer": 4.56,
+      "real_time_factor": 0.0364,
+      "audio_minutes": 78.3
+    }
+  },
+  "environment": {
+    "parsi-speech": "0.4.0.dev0",
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel"
+  }
+}

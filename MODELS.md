@@ -69,6 +69,14 @@ non-commercial, Audio8 is 2.6 GB. Which one to wrap is left to the owner.
 it becomes the `[whisper]` extra and Shenava-115M ONNX is the default. Our own
 benchmark (M4) decides whether to keep that split.
 
+**ASR benchmark (M4).** FLEURS fa_ir test, first 300 utterances (78 min),
+both sides normalized with `ps.normalize`, punctuation dropped
+(`benchmarks/asr_bench.py`): Shenava 115M **12.0% WER, 4.6% CER**, real-time
+factor 0.036 on a laptop CPU. Long audio is cut at the quietest moment into
+≤19 s pieces with nothing dropped; an energy voice-activity detector we tried
+first cut off quiet word endings and cost 4.6 WER points. Nava (`[whisper]`
+extra) is not benchmarked yet.
+
 ## G2P (grapheme-to-phoneme)
 
 | Model | License | Size | Output | Status |

@@ -1,7 +1,7 @@
 """parsi-speech: Persian speech in three lines of Python.
 
 Text front-end (``normalize``), G2P with Ezafe (``phonemize``) and
-text-to-speech (``say``). Speech recognition (``transcribe``) arrives in v0.4.
+text-to-speech (``say``) and speech recognition (``transcribe``).
 
 >>> import parsi_speech as ps
 >>> ps.normalize("مي شود 25% تخفيف")
@@ -10,15 +10,19 @@ text-to-speech (``say``). Speech recognition (``transcribe``) arrives in v0.4.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from parsi_speech.frontend import Normalizer, normalize, number_to_words, split_sentences
 from parsi_speech.g2p import G2P, phonemize
 
 if TYPE_CHECKING:
+    import numpy as np
+
+    from parsi_speech.asr.pipeline import Transcript
     from parsi_speech.audio import Audio
 
-__version__ = "0.3.0.dev0"
+__version__ = "0.4.0.dev0"
 
 
 def say(
@@ -57,6 +61,38 @@ def say(
     )
 
 
+def transcribe(
+    audio: str | Path | Audio | np.ndarray,
+    *,
+    sample_rate: int | None = None,
+    model: str = "default",
+) -> Transcript:
+    """Transcribe Persian speech.
+
+    Any length works: the audio is cut at pauses and each piece is recognized
+    on the CPU. The model (232 MB) is downloaded on first use.
+
+    Args:
+        audio: A file path (WAV; mp3, m4a, ogg ... need ffmpeg or the
+            ``[audio]`` extra), an :class:`~parsi_speech.audio.Audio`, or a
+            numpy array of samples (then pass ``sample_rate``).
+        sample_rate: Sample rate of a numpy array.
+        model: ``"default"`` (Shenava FastConformer 115M, Apache-2.0).
+
+    Returns:
+        A :class:`~parsi_speech.asr.pipeline.Transcript`: ``.text``,
+        ``.segments`` and ``.words`` with times, ``.to_srt()``, ``.to_vtt()``,
+        ``.to_json()`` and ``.save(path)``.
+
+    >>> import parsi_speech as ps
+    >>> ps.transcribe("talk.mp3").to_srt("talk.srt")  # doctest: +SKIP
+    """
+    from parsi_speech.asr.pipeline import Recognizer, default_recognizer
+
+    recognizer = default_recognizer() if model == "default" else Recognizer(model)
+    return recognizer.transcribe(audio, sample_rate)
+
+
 def voices() -> list[str]:
     """Names accepted by ``say(voice=...)``.
 
@@ -77,5 +113,6 @@ __all__ = [
     "phonemize",
     "say",
     "split_sentences",
+    "transcribe",
     "voices",
 ]

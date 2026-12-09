@@ -16,6 +16,14 @@ class Segment(NamedTuple):
     text: str
 
 
+class Word(NamedTuple):
+    """One recognized word, with times in seconds."""
+
+    start: float
+    end: float
+    text: str
+
+
 @runtime_checkable
 class ASRBackend(Protocol):
     """A speech-recognition model behind one small interface."""

@@ -13,8 +13,8 @@
 
 </div>
 
-> **Status: v0.3, early.** The text front-end, G2P with Ezafe, text-to-speech and the
-> `parsi` CLI work today. Speech recognition lands next (see [Roadmap](#roadmap)).
+> **Status: v0.4, early.** The text front-end, G2P with Ezafe, text-to-speech, speech
+> recognition and the `parsi` CLI work today (see [Roadmap](#roadmap)).
 
 ## Why this exists
 
@@ -67,6 +67,11 @@ ps.phonemize("کتاب خوب", format="ipa")
 audio = ps.say("امروز ۱۲ آذر است. ساعت 14:30 جلسه داریم.")
 audio.save("today.wav")
 ps.say("سلام", voice="amir", speed=1.1).save("salam.wav")
+
+# Speech recognition (downloads a 232 MB model on first use)
+t = ps.transcribe("talk.wav")
+t.text
+t.to_srt("talk.srt")      # also .to_vtt(), .to_json(), .segments, .words
 ```
 
 From the command line:
@@ -83,6 +88,9 @@ parsi phonemize "من قدر تو را می‌دانم"
 parsi say "سلام دنیا" -o salam.wav
 parsi say -f book.txt -o book.wav --voice amir
 parsi voices
+
+parsi listen talk.wav               # prints the text
+parsi listen talk.mp3 -o talk.srt   # .srt, .vtt, .json or .txt
 ```
 
 ## What the front-end handles
@@ -152,14 +160,29 @@ same normalized text (the voices were trained on espeak-ng output), without
 shipping any GPL code. Reproduce with `python benchmarks/tts_bench.py`;
 results in [`benchmarks/results/tts.json`](benchmarks/results/tts.json).
 
+## Speech recognition
+
+`ps.transcribe()` runs [Shenava FastConformer 115M](https://huggingface.co/Reza2kn/shenava-fa-fastconformer-115m-onnx-fp16)
+(Apache-2.0) in onnxruntime, with the audio features computed in numpy. Audio of
+any length is cut at pauses into pieces the model can take; every word comes
+with its time, so subtitles (SRT, VTT) line up. WAV files are read out of the
+box; mp3, m4a, ogg and video files need [ffmpeg](https://ffmpeg.org) on the
+PATH or `pip install parsi-speech[audio]`.
+
+On the first 300 utterances of the [FLEURS](https://huggingface.co/datasets/google/fleurs)
+Persian test set (78 minutes of read speech) it scores **12.0% word error rate
+and 4.6% character error rate**, about 27× faster than real time on a laptop
+CPU. Reproduce with `python benchmarks/asr_bench.py`; results in
+[`benchmarks/results/asr.json`](benchmarks/results/asr.json).
+
 ## Roadmap
 
 | Release | What you get |
 |---|---|
 | v0.1 | Text front-end, `ps.normalize()`, `parsi normalize` |
 | v0.2 | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (numpy, no PyTorch) |
-| **v0.3** (now) | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
-| v0.4 | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
+| v0.3 | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
+| **v0.4** (now) | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
 | v1.0 | Hugging Face demo, Docker image, OpenAI-compatible `parsi serve`, public benchmark table |
 
 The models behind each step, with licenses checked, are listed in [MODELS.md](MODELS.md).

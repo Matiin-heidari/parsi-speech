@@ -79,6 +79,9 @@ jobs:
           test "$out" = "ketAb-e xub"
           /tmp/clean/bin/parsi say "سلام دنیا" -o /tmp/salam.wav
           test "$(stat -c %s /tmp/salam.wav)" -gt 20000
+          out=$(/tmp/clean/bin/parsi listen /tmp/salam.wav)
+          echo "$out"
+          case "$out" in *سلام*) ;; *) exit 1 ;; esac
       - uses: actions/upload-artifact@v4
         with:
           name: dist

@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-from parsi_speech.asr.base import Segment
+from parsi_speech.asr.base import Segment, Word
 from parsi_speech.audio import resample
 
 SAMPLE_RATE = 16000
@@ -26,6 +26,7 @@ FIXED_FRAMES = 2005
 STRIDE = 8
 LOG_GUARD = 5.960464477539063e-08
 WINDOW_SECONDS = (FIXED_FRAMES - 1) * HOP / SAMPLE_RATE  # 20.04 s
+STEP_SECONDS = STRIDE * HOP / SAMPLE_RATE  # one CTC output step: 0.08 s
 
 
 def _window() -> npt.NDArray[np.float64]:
@@ -105,7 +106,28 @@ class Shenava:
             prev = i
         return "".join(pieces).replace("▁", " ").strip()
 
-    def _window(self, x: npt.NDArray[np.float32]) -> str:
+    def _words(self, ids: list[int], offset: float) -> list[Word]:
+        """Group CTC tokens into words with start and end times."""
+        words: list[Word] = []
+        text, start, end, prev = "", 0.0, 0.0, -1
+        for step, i in enumerate(ids):
+            if i not in (prev, self._blank):
+                piece = self._tokens[i] if i < len(self._tokens) else ""
+                if piece and not piece.startswith("<"):
+                    t = offset + step * STEP_SECONDS
+                    if piece.startswith("▁") and text:
+                        words.append(Word(round(start, 2), round(end, 2), text))
+                        text = ""
+                    if not text:
+                        start = t
+                    text += piece.lstrip("▁")
+                    end = t + STEP_SECONDS
+            prev = i
+        if text:
+            words.append(Word(round(start, 2), round(end, 2), text))
+        return words
+
+    def _logits_ids(self, x: npt.NDArray[np.float32]) -> list[int]:
         assert self._filters is not None
         feats = normalize_features(log_mel(x, self._filters))
         n = min(feats.shape[1], FIXED_FRAMES)
@@ -118,7 +140,16 @@ class Shenava:
             {"processed_signal": batch, "processed_signal_length": np.array([n], dtype=np.int64)},
         )
         steps = min(int(lengths[0]), math.ceil(n / STRIDE), logits.shape[1])
-        return self._decode(np.argmax(logits[0, :steps], axis=-1).tolist())
+        ids: list[int] = np.argmax(logits[0, :steps], axis=-1).tolist()
+        return ids
+
+    def _window(self, x: npt.NDArray[np.float32]) -> str:
+        return self._decode(self._logits_ids(x))
+
+    def words(self, audio: npt.NDArray[np.float32], offset: float = 0.0) -> list[Word]:
+        """Words with times for at most 20 s of 16 kHz audio starting at ``offset`` s."""
+        self.load()
+        return self._words(self._logits_ids(audio[: int(WINDOW_SECONDS * SAMPLE_RATE)]), offset)
 
     def transcribe(self, audio: npt.NDArray[np.float32], sample_rate: int) -> list[Segment]:
         """Transcribe mono audio; one segment per 20 s window."""

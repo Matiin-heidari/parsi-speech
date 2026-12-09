@@ -41,6 +41,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Read mp3/ogg/flac... in `ps.transcribe` (BSD-3; bundles libsndfile, LGPL, dynamically linked).
+audio = ["soundfile>=0.12"]
 dev = [
   "numpy>=1.26",
   "pytest>=8",

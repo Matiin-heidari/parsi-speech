@@ -7,6 +7,15 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- M4, speech recognition: `ps.transcribe()` and `parsi listen`. Shenava
+  FastConformer 115M (Apache-2.0) in onnxruntime, any length (cut at the
+  quietest moments into 19 s pieces, nothing dropped), word times, and a
+  `Transcript` with `.text`, `.segments`, `.words`, `.to_srt()`,
+  `.to_vtt()`, `.to_json()` and `.save()`. Half-spaces are repaired in the
+  output.
+- WAV reading for 8/16/24/32-bit PCM and 32/64-bit float; other formats via
+  ffmpeg or the new `[audio]` extra (soundfile).
+- ASR benchmark on FLEURS Persian (`benchmarks/asr_bench.py`), streamed.
 - M3, text-to-speech: `ps.say()`, `ps.voices()` and `parsi say` / `parsi voices`.
   Four CPU voices run with onnxruntime: persian-tts (alifthi, CC-BY-4.0,
   7 speakers, the default), and Piper amir, ganji and ganji-adabi (MIT).
