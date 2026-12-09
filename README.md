@@ -13,8 +13,8 @@
 
 </div>
 
-> **Status: v0.2, early.** The text front-end, G2P with Ezafe and the `parsi` CLI work today.
-> Text-to-speech and speech recognition land in the next releases (see [Roadmap](#roadmap)).
+> **Status: v0.3, early.** The text front-end, G2P with Ezafe, text-to-speech and the
+> `parsi` CLI work today. Speech recognition lands next (see [Roadmap](#roadmap)).
 
 ## Why this exists
 
@@ -40,7 +40,8 @@ pip install parsi-speech
 ```
 
 Python 3.11 to 3.14, on Linux, macOS and Windows. The core install depends only
-on `typer` (CLI) and `numpy` (models), and never imports PyTorch or GPL code.
+on `typer` (CLI), `numpy` and `onnxruntime` (models), and never imports PyTorch
+or GPL code.
 
 ## Quickstart
 
@@ -61,6 +62,11 @@ ps.phonemize("کتابِ جدیدِ من روی میز است")
 # 'ketAb-e jadid-e man ru-ye miz ?ast'
 ps.phonemize("کتاب خوب", format="ipa")
 # 'ketɒːbe xuːb'
+
+# Text-to-speech (downloads a 76 MB voice on first use)
+audio = ps.say("امروز ۱۲ آذر است. ساعت 14:30 جلسه داریم.")
+audio.save("today.wav")
+ps.say("سلام", voice="amir", speed=1.1).save("salam.wav")
 ```
 
 From the command line:
@@ -73,6 +79,10 @@ cat book.txt | parsi normalize --split > sentences.txt
 
 parsi phonemize "من قدر تو را می‌دانم"
 # man qadr-e to rA midAnam
+
+parsi say "سلام دنیا" -o salam.wav
+parsi say -f book.txt -o book.wav --voice amir
+parsi voices
 ```
 
 ## What the front-end handles
@@ -107,13 +117,43 @@ On [SentenceBench](https://huggingface.co/datasets/MahtaFetrat/SentenceBench)
 on PER, WER and Ezafe F1; see [MODELS.md](MODELS.md#g2p-grapheme-to-phoneme).
 Teach it words it gets wrong: `ps.G2P(lexicon={"تهران": "tehrAn"})`.
 
+## Text-to-speech
+
+`ps.say()` normalizes the text, splits it into sentences, phonemizes each one
+with the Ezafe marked and reads it with a VITS voice in onnxruntime. A whole
+book chapter becomes one WAV file with natural pauses and no clicks.
+Synthesis runs about 30× faster than real time on a laptop CPU.
+
+| Voice | License | Notes |
+|---|---|---|
+| `persian-tts` (default) | CC-BY-4.0, credit required | 7 speakers: `ps.say(text, speaker="psd_M04")`; by Ali Fathi |
+| `amir`, `ganji`, `ganji-adabi` | MIT | Piper voices, one speaker each |
+
+These voices were trained on espeak-ng phonemes. espeak-ng is GPL, so
+parsi-speech writes the same symbols from its own G2P instead.
+
+**Does the front-end help?** We synthesized 100 fixture sentences (numbers,
+dates, units, English words, informal text …) and transcribed them with the
+Shenava ASR model; lower character error rate means more intelligible speech:
+
+| Voice | espeak-ng on raw text (what Piper does) | espeak-ng on our normalized text | parsi-speech (no espeak-ng) |
+|---|---|---|---|
+| `persian-tts` | 44.8% | 12.8% | **13.8%** |
+| `amir` | 53.0% | 22.3% | **25.6%** |
+
+Normalizing the text is what matters most: it cuts the error rate by about
+two thirds. Our own phonemes come within 1 to 3 points of espeak-ng on the
+same normalized text (the voices were trained on espeak-ng output), without
+shipping any GPL code. Reproduce with `python benchmarks/tts_bench.py`;
+results in [`benchmarks/results/tts.json`](benchmarks/results/tts.json).
+
 ## Roadmap
 
 | Release | What you get |
 |---|---|
 | v0.1 | Text front-end, `ps.normalize()`, `parsi normalize` |
-| **v0.2** (now) | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (numpy, no PyTorch) |
-| v0.3 | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
+| v0.2 | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (numpy, no PyTorch) |
+| **v0.3** (now) | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
 | v0.4 | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
 | v1.0 | Hugging Face demo, Docker image, OpenAI-compatible `parsi serve`, public benchmark table |
 

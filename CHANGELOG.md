@@ -7,6 +7,19 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- M3, text-to-speech: `ps.say()`, `ps.voices()` and `parsi say` / `parsi voices`.
+  Four CPU voices run with onnxruntime: persian-tts (alifthi, CC-BY-4.0,
+  7 speakers, the default), and Piper amir, ganji and ganji-adabi (MIT).
+  They were trained on espeak-ng phonemes; parsi-speech produces the same
+  symbols from its own G2P (`tts/espeak_style.py`), so espeak-ng (GPL) is
+  never needed. Text of any length is split into sentences, synthesized,
+  trimmed and joined with natural pauses and fades into one clip.
+- `ps.audio.Audio` (`.save()`, `.samples`, `.sample_rate`, `.duration`),
+  WAV writing and resampling with no extra dependency.
+- Shenava FastConformer ASR (Apache-2.0) in onnxruntime, used by the TTS
+  benchmark (`benchmarks/tts_bench.py`): ASR character error rate on 100
+  fixture sentences, with espeak-ng as the baseline front-end.
+- `tools/espeak_compare.py`: our espeak-style phonemes against espeak-ng.
 - M2, G2P with Ezafe: `ps.phonemize()`, `ps.G2P` and `parsi phonemize`.
   The default model, persian-g2p-tiny (MIT, 33 MB), is downloaded on first use
   (pinned revision, sha256-checked) and runs in numpy: no PyTorch, no
@@ -20,7 +33,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - Phone numbers are read in spoken groups, «۲٫۵» as «دو و نیم», and dollar and
   euro amounts with cents (owner's fixture review).
-- numpy is now a core dependency (imported only when a model is used).
+- numpy and onnxruntime are now core dependencies (imported only when a model
+  is used).
 
 - M1, front-end v0.1: `ps.normalize()`, `ps.split_sentences()`, `ps.Normalizer`
   and `parsi normalize`. Stages: character normalization, half-space repair,

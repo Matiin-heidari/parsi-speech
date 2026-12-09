@@ -8,8 +8,8 @@ Everything else is an optional extra or rejected, with the reason.
 - **Checked:** 2026-12-06, from each model card and the Hugging Face API.
 - **Revision:** the commit hash the registry will pin. Re-check the license
   whenever a revision is bumped.
-- **Not yet run locally.** Inference notes are from the model cards. Each
-  backend gets a smoke test when it is integrated (M2 to M4).
+- **Run locally:** persian-g2p-tiny (M2), the four TTS voices and Shenava
+  ASR (M3). Other rows are from the model cards.
 
 Status: **default** (core install) · **extra** (`pip install parsi-speech[name]`) ·
 **later** (worth adding after v1) · **rejected**.
@@ -24,7 +24,7 @@ Status: **default** (core install) · **extra** (`pip install parsi-speech[name]
 | Piper `fa_IR-reza_ibrahim` | CC0 dataset, but fine-tuned from *lessac* | espeak-ng IPA phonemes | 64 MB | onnxruntime | **rejected**: the lessac base voice has a research-only (Blizzard 2013) license |
 | Piper `fa_IR-gyro` | dataset license "see URL", not stated | espeak-ng IPA phonemes | 63 MB | onnxruntime | **rejected** until the dataset license is confirmed |
 | Piper `fa_IR-magnoliasis` | none: the model card says no rights were granted | espeak-ng IPA phonemes | 63 MB | onnxruntime | **rejected** |
-| [mehdi-hf/pocket-tts-farsi-v2](https://huggingface.co/mehdi-hf/pocket-tts-farsi-v2) `134cad1` | CC-BY-NC-4.0 | **romanized phonemes only** (Persian script gives silence) | 440 MB | PyTorch, `pocket-tts` fork | **extra** `[pocket]`, non-commercial |
+| [mehdi-hf/pocket-tts-farsi-v2](https://huggingface.co/mehdi-hf/pocket-tts-farsi-v2) `134cad1` | CC-BY-NC-4.0 | **romanized phonemes only** (Persian script gives silence) | 440 MB | PyTorch, and an unreleased `pocket-tts` fork from GitHub (the PyPI package rejects its config) | **extra** `[pocket]`, non-commercial; not built in M3, see below |
 | [nimaaaAI/MOSS-TTS-Nano-Persian](https://huggingface.co/nimaaaAI/MOSS-TTS-Nano-Persian) `dcfd7f2` | Apache-2.0 | Persian script, voice cloning | 576 MB | PyTorch, `trust_remote_code` | **later**: utterances capped at about 5 s |
 | [ArminRahimi/Audio8-TTS-Persian](https://huggingface.co/ArminRahimi/Audio8-TTS-Persian) `ef86d94` | Apache-2.0 | Persian script (digits must be spelled out) | 2.6 GB | PyTorch, `trust_remote_code`, GPU preferred | **extra** `[audio8]`, cloning |
 | [MohammadJRanjbar/ParsVoice-XTTS](https://huggingface.co/MohammadJRanjbar/ParsVoice-XTTS) `e52f823` | card says MIT, but the base XTTS-v2 weights are CPML (non-commercial); gated | Persian script, cloning | 5.7 GB | PyTorch, Coqui TTS | **extra** `[xtts]`, treated as non-commercial |
@@ -37,6 +37,21 @@ IPA. espeak-ng is GPL-3.0 and so is the current Piper runtime
 onnxruntime and produces the IPA itself: our G2P output, mapped to the
 voice's `phoneme_id_map`. espeak-ng is used only in the test suite, as a
 reference to check the mapping, and is never imported by the package.
+
+**How the mapping was built (M3).** `src/parsi_speech/tts/espeak_style.py`
+rewrites Repr. 1 in espeak-ng's symbols (`A→ɑ`, `C→tʃ`, `q→q1` …) and copies
+its conventions, measured over 2,911 SentenceBench words: stress on the
+next-to-last vowel of the stem, no stress on function words, a long final
+`eː`, no word-initial glottal stop, «و» as `vˈa`. Each choice was checked by
+the ASR error rate of the synthesized speech; dropping stress costs about 4
+CER points, final-syllable stress about 3. `tools/espeak_compare.py`
+compares word by word with espeak-ng (61% identical words; most differences
+are where our G2P reads a word differently from espeak-ng, e.g. Ezafe).
+
+**Voice cloning (planned extra, not in M3).** Every Persian cloning model
+needs PyTorch and none is commercially licensed and small: pocket-tts-farsi-v2
+needs an unreleased fork, ParsVoice-XTTS and chatterbox-farsi are gated and
+non-commercial, Audio8 is 2.6 GB. Which one to wrap is left to the owner.
 
 ## Speech recognition
 
@@ -100,6 +115,20 @@ like. Reproduce with `python benchmarks/g2p_bench.py` and
 | [fsicoli/common_voice_22_0](https://huggingface.co/datasets/fsicoli/common_voice_22_0) `fa` | CC0-1.0 | ASR benchmark (M4) | **use** |
 | [C1Tech/Persian-ASR-Benchmark](https://huggingface.co/datasets/C1Tech/Persian-ASR-Benchmark) | **no license stated** | Conversational ASR benchmark | **ask the authors** before publishing numbers from it |
 | [PartAI/PSRB](https://huggingface.co/datasets/PartAI/PSRB) (1-hour sample) | research and educational use only | Noisy, mixed ASR benchmark | **evaluation only**: run it, never redistribute it |
+
+**TTS benchmark (M3).** 100 sentences from the front-end fixtures,
+synthesized and transcribed with Shenava 115M; character error rate, spaces
+and punctuation ignored (`benchmarks/tts_bench.py`):
+
+| Voice | espeak-ng on raw text (what Piper does) | espeak-ng on our normalized text | parsi-speech (no espeak-ng) |
+|---|---|---|---|
+| `persian-tts` | 44.8% | 12.8% | **13.8%** |
+| `amir` | 53.0% | 22.3% | **25.6%** |
+
+The voices were trained on espeak-ng, so espeak-ng on normalized text is the
+ceiling for our GPL-free phonemes; we are 1 to 3 points behind it. Runs vary
+by about 1 point (VITS samples noise). Synthesis is 30-40x faster than real
+time on a laptop CPU.
 
 ## Attribution required by default models
 

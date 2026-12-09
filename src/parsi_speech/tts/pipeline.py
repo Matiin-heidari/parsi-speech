@@ -1,0 +1,183 @@
+"""The text-to-speech pipeline behind ``ps.say()``.
+
+normalize -> split into sentences -> G2P (Ezafe marked) -> voice phonemes ->
+synthesize each sentence -> trim -> join with natural pauses and short fades,
+so long texts become one clean file with no clicks.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from parsi_speech.audio import Audio, join, trim_silence
+from parsi_speech.frontend import normalize as _normalize
+from parsi_speech.frontend import split_sentences
+from parsi_speech.g2p import G2P
+from parsi_speech.tts.espeak_style import to_espeak
+
+DEFAULT_VOICE = "persian-tts"
+
+#: Pause after a sentence, by its final mark (seconds).
+_PAUSES = {"?": 0.45, "؟": 0.45, "!": 0.4, ".": 0.4, "؛": 0.3, ";": 0.3, "،": 0.2, ",": 0.2}
+_PARAGRAPH_PAUSE = 0.7
+
+
+@dataclass(frozen=True)
+class VoiceInfo:
+    """A voice ``ps.say(voice=...)`` accepts."""
+
+    name: str
+    backend: str
+    license: str
+    speakers: tuple[str, ...] = ()
+    default_speaker: str | None = None
+    attribution: str | None = None
+
+
+def _piper_factory(name: str, onnx_file: str, speaker: str | None = None) -> Callable[[], Any]:
+    def make() -> Any:
+        from parsi_speech import registry
+        from parsi_speech.tts.piper import PiperVoice
+
+        return PiperVoice(registry.get(name), onnx_file, onnx_file + ".json", speaker=speaker)
+
+    return make
+
+
+def _piper_path(voice: str) -> str:
+    return f"fa/fa_IR/{voice}/medium/fa_IR-{voice}-medium.onnx"
+
+
+_FACTORIES: dict[str, Callable[[], Any]] = {
+    "persian-tts": _piper_factory("persian-tts", "onnx/model.onnx", speaker="mana"),
+    "amir": _piper_factory("amir", _piper_path("amir")),
+    "ganji": _piper_factory("ganji", _piper_path("ganji")),
+    "ganji-adabi": _piper_factory("ganji-adabi", _piper_path("ganji_adabi")),
+}
+
+VOICES: dict[str, VoiceInfo] = {
+    "persian-tts": VoiceInfo(
+        "persian-tts",
+        "piper",
+        "CC-BY-4.0",
+        speakers=("fleurs", "gptinformal", "mana", "psd_M04", "psd_M12", "psd_M27", "psd_M40"),
+        default_speaker="mana",
+        attribution="Persian VITS TTS — created by Ali Fathi (https://github.com/alifthi)",
+    ),
+    "amir": VoiceInfo("amir", "piper", "MIT"),
+    "ganji": VoiceInfo("ganji", "piper", "MIT"),
+    "ganji-adabi": VoiceInfo("ganji-adabi", "piper", "MIT"),
+}
+
+
+def register_voice(info: VoiceInfo, factory: Callable[[], Any]) -> None:
+    """Add a voice (for plugins and tests)."""
+    VOICES[info.name] = info
+    _FACTORIES[info.name] = factory
+
+
+class Synthesizer:
+    """Turns text into audio with one G2P and any number of voices. Thread-safe."""
+
+    def __init__(self, g2p: G2P | None = None) -> None:
+        self.g2p = g2p or G2P()
+        self._voices: dict[str, Any] = {}
+        self._lock = threading.Lock()
+
+    def voice(self, name: str) -> Any:
+        """The loaded voice object called ``name``."""
+        if name == "default":
+            name = DEFAULT_VOICE
+        with self._lock:
+            if name not in self._voices:
+                if name in _FACTORIES:
+                    self._voices[name] = _FACTORIES[name]()
+                else:
+                    known = ", ".join(sorted(VOICES))
+                    raise ValueError(f"unknown voice {name!r} (available: {known})")
+            return self._voices[name]
+
+    def phonemes(self, sentence: str, *, input_type: str = "phonemes") -> str:
+        """What the voice reads for one normalized sentence."""
+        repr1 = self.g2p(sentence, normalize=False)
+        return to_espeak(repr1) if input_type == "phonemes" else repr1
+
+    def say(
+        self,
+        text: str,
+        *,
+        voice: str = "default",
+        speed: float = 1.0,
+        speaker: str | None = None,
+        reference: str | Path | None = None,
+        normalize: bool = True,
+        max_chars: int = 200,
+    ) -> Audio:
+        """See :func:`parsi_speech.say`."""
+        backend = self.voice(voice)
+        chunks: list[np.ndarray] = []
+        pauses: list[float] = []
+        for paragraph in _paragraphs(text):
+            source = _normalize(paragraph) if normalize else paragraph
+            sentences = split_sentences(source, max_chars=max_chars) if source else []
+            for sentence in sentences:
+                if not re.search(r"\w", sentence):
+                    continue
+                samples = _synthesize(self, backend, sentence, speed, speaker, reference)
+                samples = trim_silence(samples, backend.sample_rate)
+                if not len(samples):
+                    continue
+                chunks.append(samples)
+                pauses.append(_PAUSES.get(sentence.rstrip()[-1], 0.25))
+            if pauses:
+                pauses[-1] = max(pauses[-1], _PARAGRAPH_PAUSE)
+        if pauses:
+            pauses[-1] = 0.0
+        rate = backend.sample_rate
+        return Audio(join(chunks, rate, pauses=pauses), rate)
+
+
+def _synthesize(
+    synth: Synthesizer,
+    backend: Any,
+    sentence: str,
+    speed: float,
+    speaker: str | None,
+    reference: str | Path | None,
+) -> np.ndarray:
+    if backend.input_type == "phonemes":
+        text = synth.phonemes(sentence)
+    elif backend.input_type == "repr1":
+        text = synth.phonemes(sentence, input_type="repr1")
+    else:
+        text = sentence
+    ref = Path(reference) if reference is not None else None
+    if ref is not None and not backend.supports_cloning:
+        raise ValueError(f"voice {backend.name!r} does not support cloning (reference=...)")
+    if speaker is not None and hasattr(backend, "synthesize_phonemes"):
+        return np.asarray(backend.synthesize_phonemes(text, speed=speed, speaker=speaker))
+    return np.asarray(backend.synthesize(text, None, speed, ref), dtype=np.float32)
+
+
+def _paragraphs(text: str) -> list[str]:
+    return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+
+
+_DEFAULT: Synthesizer | None = None
+_DEFAULT_LOCK = threading.Lock()
+
+
+def default_synthesizer() -> Synthesizer:
+    """The shared synthesizer used by ``ps.say``."""
+    global _DEFAULT  # noqa: PLW0603 - one lazily built instance per process
+    with _DEFAULT_LOCK:
+        if _DEFAULT is None:
+            _DEFAULT = Synthesizer()
+        return _DEFAULT
