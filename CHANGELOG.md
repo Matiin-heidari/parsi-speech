@@ -15,8 +15,12 @@ All notable changes to this project are documented here. The format follows
   output.
 - WAV reading for 8/16/24/32-bit PCM and 32/64-bit float; other formats via
   ffmpeg or the new `[audio]` extra (soundfile).
+- Second speech recognition model: Nava (Whisper fine-tune, MIT) through
+  faster-whisper, `pip install parsi-speech[whisper]`, then
+  `ps.transcribe(..., model="nava")` or `parsi listen -m nava`. Word times from
+  cross-attention; FLEURS 8.6% WER, Common Voice 13.7%.
 - ASR benchmark (`benchmarks/asr_bench.py`, streamed): FLEURS 12.0% WER,
-  Common Voice 22 14.6% WER, both also scored without normalization.
+  Common Voice 22 14.2% WER, both also scored without normalization.
 - A 1-hour file transcribes in 1.5 minutes in 1.1 GB; WAV reading and cutting
   no longer make full-size copies of the audio.
 - M3, text-to-speech: `ps.say()`, `ps.voices()` and `parsi say` / `parsi voices`.

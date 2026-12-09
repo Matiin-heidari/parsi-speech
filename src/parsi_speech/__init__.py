@@ -70,14 +70,17 @@ def transcribe(
     """Transcribe Persian speech.
 
     Any length works: the audio is cut at pauses and each piece is recognized
-    on the CPU. The model (232 MB) is downloaded on first use.
+    on the CPU. The model is downloaded on first use (232 MB; Nava 1.5 GB).
 
     Args:
         audio: A file path (WAV; mp3, m4a, ogg ... need ffmpeg or the
             ``[audio]`` extra), an :class:`~parsi_speech.audio.Audio`, or a
             numpy array of samples (then pass ``sample_rate``).
         sample_rate: Sample rate of a numpy array.
-        model: ``"default"`` (Shenava FastConformer 115M, Apache-2.0).
+        model: ``"default"`` (Shenava FastConformer 115M, Apache-2.0, fast)
+            or ``"nava"`` (Whisper fine-tune, MIT; more accurate on
+            conversational speech, about 5x slower; needs
+            ``pip install parsi-speech[whisper]``).
 
     Returns:
         A :class:`~parsi_speech.asr.pipeline.Transcript`: ``.text``,
@@ -87,10 +90,9 @@ def transcribe(
     >>> import parsi_speech as ps
     >>> ps.transcribe("talk.mp3").to_srt("talk.srt")  # doctest: +SKIP
     """
-    from parsi_speech.asr.pipeline import Recognizer, default_recognizer
+    from parsi_speech.asr.pipeline import default_recognizer
 
-    recognizer = default_recognizer() if model == "default" else Recognizer(model)
-    return recognizer.transcribe(audio, sample_rate)
+    return default_recognizer(model).transcribe(audio, sample_rate)
 
 
 def voices() -> list[str]:

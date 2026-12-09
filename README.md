@@ -169,15 +169,26 @@ with its time, so subtitles (SRT, VTT) line up. WAV files are read out of the
 box; mp3, m4a, ogg and video files need [ffmpeg](https://ffmpeg.org) on the
 PATH or `pip install parsi-speech[audio]`.
 
-| Test set | Clips (minutes) | Word error | Character error | Word error without normalizing |
-|---|---|---|---|---|
-| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test (read Wikipedia sentences) | 300 (78) | **12.0%** | 4.6% | 13.6% |
-| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test (crowd-sourced, many informal spellings) | 1000 (87) | **14.6%** | 3.2% | 25.3% |
+A second model, [Nava](https://huggingface.co/Nimruz/Nava-ct2) (a Whisper
+fine-tune, MIT), is an opt-in extra: `pip install parsi-speech[whisper]`, then
+`ps.transcribe("talk.wav", model="nava")` or `parsi listen talk.wav -m nava`.
+It downloads 1.5 GB and needs no PyTorch, but it is much slower on a CPU:
+every piece of audio costs a full 30-second Whisper pass, so short clips run
+slower than real time and long recordings about 2-4× faster than real time.
+It is the more accurate model, especially on read speech below, and its
+authors measured the same on conversational and noisy speech.
+
+| Test set | Model | Clips (minutes) | Word error | Character error | Word error without normalizing | Speed (× real time) |
+|---|---|---|---|---|---|---|
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test, read Wikipedia sentences | Shenava 115M (default) | 300 (78) | **12.0%** | 4.6% | 13.6% | 34× |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test, read Wikipedia sentences | Nava (`[whisper]` extra) | 300 (78) | **8.6%** | 2.4% | 13.3% | 2.2× |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test, crowd-sourced, informal spellings | Shenava 115M (default) | 500 (42) | **14.2%** | 3.1% | 26.5% | 15× |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test, crowd-sourced, informal spellings | Nava (`[whisper]` extra) | 500 (42) | **13.7%** | 2.9% | 26.4% | 0.8× |
 
 Scores are after `ps.normalize` on both the reference and the output, so
 writing differences (digits vs. words, «ي» vs. «ی», half-spaces) don't count as
-errors; the last column shows how much that matters. Recognition runs 15-35×
-faster than real time on a laptop CPU, and a 1-hour file takes 1.5 minutes and
+errors; the last column shows how much that matters. The default model runs
+15-35× faster than real time on a laptop CPU, and a 1-hour file takes 1.5 minutes and
 about 1.1 GB of memory, which does not grow with the length of the audio.
 Reproduce with `python benchmarks/asr_bench.py`; results in
 [`benchmarks/results/asr.json`](benchmarks/results/asr.json).

@@ -190,6 +190,12 @@ def listen(
     format: Annotated[
         str, typer.Option("--format", help="What to print without -o: text, srt, vtt or json.")
     ] = "text",
+    model: Annotated[
+        str,
+        typer.Option(
+            "--model", "-m", help="default (Shenava) or nava (needs parsi-speech[whisper])."
+        ),
+    ] = "default",
 ) -> None:
     """Transcribe Persian speech from an audio file.
 
@@ -202,8 +208,8 @@ def listen(
     if format not in ("text", "srt", "vtt", "json"):
         raise typer.BadParameter("--format must be text, srt, vtt or json")
     try:
-        transcript = default_recognizer().transcribe(audio)
-    except RuntimeError as exc:  # e.g. no decoder for the format
+        transcript = default_recognizer(model).transcribe(audio)
+    except (RuntimeError, ValueError) as exc:  # no decoder for the format, unknown model
         raise typer.BadParameter(str(exc)) from exc
     if output is not None:
         transcript.save(output)

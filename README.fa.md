@@ -87,7 +87,7 @@ parsi listen talk.wav -o talk.srt
 
 ## بازشناسی گفتار
 
-`ps.transcribe("talk.wav")` گفتار فارسی را با مدل Shenava (مجوز Apache-2.0) روی CPU به متن تبدیل می‌کند. صدای طولانی در مکث‌ها بریده می‌شود و هر واژه زمان خودش را دارد، پس زیرنویس SRT و VTT درست هم‌زمان می‌شود: `ps.transcribe("talk.wav").to_srt("talk.srt")`. فایل WAV بدون نیاز به چیز دیگری خوانده می‌شود؛ برای mp3 و m4a به ffmpeg یا `pip install parsi-speech[audio]` نیاز است.
+`ps.transcribe("talk.wav")` گفتار فارسی را با مدل Shenava (مجوز Apache-2.0) روی CPU به متن تبدیل می‌کند. صدای طولانی در مکث‌ها بریده می‌شود و هر واژه زمان خودش را دارد، پس زیرنویس SRT و VTT درست هم‌زمان می‌شود: `ps.transcribe("talk.wav").to_srt("talk.srt")`. فایل WAV بدون نیاز به چیز دیگری خوانده می‌شود؛ برای mp3 و m4a به ffmpeg یا `pip install parsi-speech[audio]` نیاز است. مدل دوم، Nava (مجوز MIT)، با `pip install parsi-speech[whisper]` و `ps.transcribe("talk.wav", model="nava")` در دسترس است؛ ۱٫۵ گیگابایت است و روی CPU کندتر است.
 
 ## نقشهٔ راه
 

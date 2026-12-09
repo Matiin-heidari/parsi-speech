@@ -25,6 +25,8 @@ from parsi_speech.audio import Audio, load_wav
 Floats = npt.NDArray[np.float32]
 SAMPLE_RATE = 16000
 MAX_PIECE = 19.0  # seconds; the model window is 20.04 s
+#: Speech recognition models: the default, then the ``[whisper]`` extra.
+ASR_MODELS = ("shenava-fa-115m", "nava")
 
 
 # ------------------------------------------------------------------ reading files
@@ -234,11 +236,16 @@ class Recognizer:
     """Turns audio into a :class:`Transcript`. Thread-safe; reuse one instance."""
 
     def __init__(self, model: str = "default") -> None:
-        if model not in ("default", "shenava-fa-115m"):
-            raise ValueError(f"unknown ASR model {model!r} (available: shenava-fa-115m)")
-        from parsi_speech.asr.shenava import Shenava
+        if model in ("default", "shenava-fa-115m"):
+            from parsi_speech.asr.shenava import Shenava
 
-        self.backend = Shenava()
+            self.backend: Any = Shenava()
+        elif model == "nava":
+            from parsi_speech.asr.nava import Nava
+
+            self.backend = Nava()
+        else:
+            raise ValueError(f"unknown ASR model {model!r} (available: {', '.join(ASR_MODELS)})")
         self._lock = threading.Lock()
 
     def transcribe(
@@ -252,7 +259,8 @@ class Recognizer:
         clean = Normalizer(verbalize=False, english=False, finglish=False, punctuation=False)
         words: list[Word] = []
         with self._lock:
-            for start, end in speech_pieces(x, SAMPLE_RATE):
+            longest = getattr(self.backend, "max_seconds", MAX_PIECE)
+            for start, end in speech_pieces(x, SAMPLE_RATE, max_seconds=longest):
                 words += self.backend.words(x[start:end], offset=start / SAMPLE_RATE)
         # Clean whole lines, so half-spaces are repaired across words (سال ها -> سال‌ها).
         segments = [Segment(s.start, s.end, clean(s.text)) for s in group_words(words)]
@@ -273,14 +281,14 @@ def _as_audio(audio: Any, sample_rate: int | None) -> Audio:
     return Audio(samples, sample_rate)
 
 
-_DEFAULT: Recognizer | None = None
+_RECOGNIZERS: dict[str, Recognizer] = {}
 _DEFAULT_LOCK = threading.Lock()
 
 
-def default_recognizer() -> Recognizer:
-    """The shared recognizer used by ``ps.transcribe``."""
-    global _DEFAULT  # noqa: PLW0603 - one lazily built instance per process
+def default_recognizer(model: str = "default") -> Recognizer:
+    """The shared recognizer for ``model`` (one per process), used by ``ps.transcribe``."""
+    key = "shenava-fa-115m" if model == "default" else model
     with _DEFAULT_LOCK:
-        if _DEFAULT is None:
-            _DEFAULT = Recognizer()
-        return _DEFAULT
+        if key not in _RECOGNIZERS:
+            _RECOGNIZERS[key] = Recognizer(key)
+        return _RECOGNIZERS[key]

@@ -36,6 +36,7 @@ import tarfile
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmarks"))
@@ -43,7 +44,7 @@ sys.path.insert(0, str(ROOT / "benchmarks"))
 from g2p_bench import edit_distance
 
 import parsi_speech
-from parsi_speech.asr.pipeline import default_recognizer
+from parsi_speech.asr.pipeline import ASR_MODELS, default_recognizer
 from parsi_speech.audio import Audio, load_wav
 
 FLEURS = "https://huggingface.co/datasets/google/fleurs/resolve/{rev}/data/fa_ir/{path}"
@@ -115,14 +116,17 @@ def decode(name: str, data: bytes) -> Audio:
     return Audio(samples.mean(axis=1), int(rate)).resample(16000)
 
 
-def run(dataset: str, limit: int, show: int) -> dict[str, object]:
+def run(dataset: str, limit: int, show: int, model: str) -> dict[str, object]:
     refs = transcripts(dataset)
-    recognizer = default_recognizer()
+    recognizer = default_recognizer(model)
     word_err = word_total = char_err = char_total = raw_err = raw_total = 0
     audio_s = asr_s = 0.0
     worst: list[tuple[float, str, str]] = []
     n = 0
-    for name, data in utterances(dataset, limit):
+    # Download first: a slow model would leave the stream idle long enough for
+    # the server to drop it.
+    clips = list(utterances(dataset, limit))
+    for name, data in clips:
         if name not in refs:
             continue
         audio = decode(name, data)
@@ -141,7 +145,7 @@ def run(dataset: str, limit: int, show: int) -> dict[str, object]:
         worst.append((we / max(len(ref_words), 1), " ".join(ref_words), " ".join(hyp_words)))
         n += 1
         if n % 50 == 0:
-            print(f"{dataset} {n}: WER {100 * word_err / word_total:.2f}", file=sys.stderr)
+            print(f"{model} {dataset} {n}: WER {100 * word_err / word_total:.2f}", file=sys.stderr)
 
     for rate, ref, hyp in sorted(worst, reverse=True)[:show]:
         print(f"WER {100 * rate:.0f}%\n  ref: {ref}\n  hyp: {hyp}", file=sys.stderr)
@@ -149,7 +153,7 @@ def run(dataset: str, limit: int, show: int) -> dict[str, object]:
     title = "FLEURS fa_ir test" if dataset == "fleurs" else "Common Voice 22.0 fa test"
     return {
         "set": f"{title}, first {n} utterances (rev {rev[:7]})",
-        "shenava-fa-115m": {
+        model: {
             "utterances": n,
             "wer": round(100 * word_err / word_total, 2),
             "cer": round(100 * char_err / char_total, 2),
@@ -165,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dataset", nargs="+", choices=DATASETS, default=list(DATASETS), help="Test sets to run."
     )
+    parser.add_argument(
+        "--model", nargs="+", choices=ASR_MODELS, default=[ASR_MODELS[0]], help="Models to score."
+    )
     parser.add_argument("--limit", type=int, default=300)
     parser.add_argument("--json", type=Path, help="Results file; other test sets in it are kept.")
     parser.add_argument("--show", type=int, default=5, help="Print the N worst utterances.")
@@ -174,7 +181,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.json and args.json.exists():
         old = json.loads(args.json.read_text(encoding="utf-8")).get("results", {})
         old = {k: v for k, v in old.items() if k in DATASETS}  # drop the old one-set layout
-    results = {**old, **{name: run(name, args.limit, args.show) for name in args.dataset}}
+    results: dict[str, Any] = dict(old)
+    for name in args.dataset:
+        for model in args.model:
+            new = run(name, args.limit, args.show, model)
+            entry = dict(results.get(name, {}))
+            if entry.get("set") != new["set"]:  # other clips: older scores are not comparable
+                entry = {}
+            results[name] = {**entry, **new}
     out = {
         "benchmark": "Persian ASR, word/character error rate after ps.normalize on both sides",
         "results": results,
