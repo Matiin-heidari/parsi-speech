@@ -31,6 +31,10 @@ All notable changes to this project are documented here. The format follows
   Formal (newsreader / audiobook) stays the default.
 - Numbers no longer take a stray Ezafe (`SiS-e gigAbAyt`), except before a
   month name (`hejdah-e ?Azar`).
+- Listening review round 1: vowel-initial words start with a glottal stop for
+  the Piper voices (clearer, and words no longer run together), a short break
+  between words, Ezafe after fractions («دو دهمِ درصد»), and corrections for
+  سرانجام and گوگل. Our phonemes now match espeak-ng's intelligibility.
 - Finglish: two-letter vowels (khoob, sheer) and personal endings (khoobam → خوبم).
 - M2, G2P with Ezafe: `ps.phonemize()`, `ps.G2P` and `parsi phonemize`.
   The default model, persian-g2p-tiny (MIT, 33 MB), is downloaded on first use

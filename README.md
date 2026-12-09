@@ -143,12 +143,12 @@ Shenava ASR model; lower character error rate means more intelligible speech:
 
 | Voice | espeak-ng on raw text (what Piper does) | espeak-ng on our normalized text | parsi-speech (no espeak-ng) |
 |---|---|---|---|
-| `persian-tts` | 44.8% | 12.8% | **13.8%** |
-| `amir` | 53.0% | 22.3% | **25.6%** |
+| `persian-tts` | 45.1% | 13.0% | **12.8%** |
+| `amir` | 50.7% | 22.2% | **22.0%** |
 
 Normalizing the text is what matters most: it cuts the error rate by about
-two thirds. Our own phonemes come within 1 to 3 points of espeak-ng on the
-same normalized text (the voices were trained on espeak-ng output), without
+two thirds. Our own phonemes are as clear as espeak-ng's on the same
+normalized text (the voices were trained on espeak-ng output), without
 shipping any GPL code. Reproduce with `python benchmarks/tts_bench.py`;
 results in [`benchmarks/results/tts.json`](benchmarks/results/tts.json).
 

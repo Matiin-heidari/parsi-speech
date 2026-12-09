@@ -14,7 +14,13 @@ same conventions, which were measured on espeak-ng output (see
   stresses the stem the same way);
 - no stress on common function words (را، به، از، با ...);
 - a word-final ``e`` is long (``eː``), as is ``u`` in a stressed syllable;
-- no glottal stop at the start of a word (``?ast`` -> ``ˈast``).
+- a glottal stop starts every vowel-initial word (``?ast`` -> ``ʔˈast``)
+  except «و», if ``glottal=True``. espeak-ng leaves it out, but Persian
+  speakers say it and it keeps words from running together (owner's
+  listening review). It lowers the ASR error rate of the Piper voices by
+  about 2 points but raises it for persian-tts, so it is set per voice;
+- words are separated by a slightly longer gap (:data:`WORD_GAP`) than
+  espeak-ng's, for the same reason.
 
 Ezafe and the verbal prefixes join their word, so ``ketAb-e`` -> ``kˈetɑbe``.
 """
@@ -43,25 +49,30 @@ UNSTRESSED = frozenset(
     }
 )  # fmt: skip
 #: Words whose espeak-ng form does not follow the rules above.
-SPECIAL = {"?o": "o", "?in": "iːn", "tA": "tɑː", "yA": "jɑː", "?ey": "ej"}
+SPECIAL = {"?o": "o", "?in": "ʔiːn", "tA": "tɑː", "yA": "jɑː", "?ey": "ʔej"}
+#: What goes between words: two spaces give a short (about 70 ms) break.
+WORD_GAP = "  "
 _PUNCT = {"،": ",", "؛": ";", "؟": "?", ".": ".", "!": "!", ":": ":"}
 _WORD = re.compile(r"([^\s،؛؟.!:]+)|([،؛؟.!:]+)|(\s+)")
 
 
-def word_to_espeak(word: str) -> str:
+def word_to_espeak(word: str, *, glottal: bool = True) -> str:
     """One Repr. 1 word in espeak-ng style.
 
     >>> word_to_espeak("ketAb-e"), word_to_espeak("xub"), word_to_espeak("xAne")
     ('kˈetɑbe', 'xˈuːb', 'xˈɑneː')
-    >>> word_to_espeak("rA"), word_to_espeak("qazA")
-    ('rɑ', 'q1ˈazɑ')
+    >>> word_to_espeak("rA"), word_to_espeak("qazA"), word_to_espeak("?ast")
+    ('rɑ', 'q1ˈazɑ', 'ʔˈast')
     """
     if word in SPECIAL:
-        return SPECIAL[word]
+        return SPECIAL[word] if glottal else SPECIAL[word].removeprefix("ʔ")
     has_ezafe = word.endswith(("-e", "-ye"))
     stem = word[: word.rfind("-")] if has_ezafe else word
     plain = word.replace("-", "")
-    skip = 1 if plain.startswith("?") else 0  # no glottal stop at the start of a word
+    onset = ""
+    skip = 0
+    if plain.startswith("?"):  # written as ʔ before the stress mark: ʔˈast
+        onset, skip = ("ʔ" if glottal else ""), 1
     plain = plain[skip:]
     # Stress the stem as if it stood alone; the Ezafe vowel is never stressed.
     vowel_idx = [i for i, ch in enumerate(stem.replace("-", "")[skip:]) if ch in _VOWELS]
@@ -76,22 +87,22 @@ def word_to_espeak(word: str) -> str:
         out.append(_SYMBOLS.get(ch, ch))
         if (ch == "e" and i == last and not has_ezafe) or (ch == "u" and i == stressed):
             out.append("ː")
-    return "".join(out)
+    return onset + "".join(out)
 
 
-def to_espeak(phonemes: str) -> str:
+def to_espeak(phonemes: str, *, glottal: bool = True) -> str:
     """A whole Repr. 1 clause or sentence, with Persian punctuation made ASCII.
 
-    >>> to_espeak("ketAb-e xub ?ast، na؟")
-    'kˈetɑbe xˈuːb ˈast, nˈa?'
+    >>> to_espeak("ketAb-e xub ?ast، na؟").replace(WORD_GAP, " ")
+    'kˈetɑbe xˈuːb ʔˈast, nˈa?'
     """
     out: list[str] = []
     for m in _WORD.finditer(phonemes):
         word, punct, space = m.groups()
         if word:
-            out.append(word_to_espeak(word))
+            out.append(word_to_espeak(word, glottal=glottal))
         elif punct:
             out.append("".join(_PUNCT.get(ch, ch) for ch in punct))
         elif space:
-            out.append(" ")
+            out.append(WORD_GAP)
     return "".join(out).strip()

@@ -123,12 +123,13 @@ and punctuation ignored (`benchmarks/tts_bench.py`):
 
 | Voice | espeak-ng on raw text (what Piper does) | espeak-ng on our normalized text | parsi-speech (no espeak-ng) |
 |---|---|---|---|
-| `persian-tts` | 44.8% | 12.8% | **13.8%** |
-| `amir` | 53.0% | 22.3% | **25.6%** |
+| `persian-tts` | 45.1% | 13.0% | **12.8%** |
+| `amir` | 50.7% | 22.2% | **22.0%** |
 
 The voices were trained on espeak-ng, so espeak-ng on normalized text is the
-ceiling for our GPL-free phonemes; we are 1 to 3 points behind it. Runs vary
-by about 1 point (VITS samples noise). Synthesis is 30-40x faster than real
+natural ceiling for our GPL-free phonemes; after the first listening review
+(glottal onset for the Piper voices, «و» as `o`, Ezafe repairs) we are level
+with it. Runs vary by about 1 point (VITS samples noise). Synthesis is 30-40x faster than real
 time on a laptop CPU.
 
 ## Attribution required by default models
