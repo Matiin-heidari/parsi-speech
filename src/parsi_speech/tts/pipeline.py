@@ -19,6 +19,7 @@ import numpy as np
 from parsi_speech.audio import Audio, join, trim_silence
 from parsi_speech.frontend import normalize as _normalize
 from parsi_speech.frontend import split_sentences
+from parsi_speech.frontend.colloquial import contract_copula, to_informal
 from parsi_speech.g2p import G2P
 from parsi_speech.tts.espeak_style import to_espeak
 
@@ -138,9 +139,22 @@ class Synthesizer:
                     raise ValueError(f"unknown voice {name!r} (available: {known})")
             return self._voices[name]
 
-    def phonemes(self, sentence: str, *, input_type: str = "phonemes", glottal: bool = True) -> str:
-        """What the voice reads for one normalized sentence."""
+    def phonemes(
+        self,
+        sentence: str,
+        *,
+        input_type: str = "phonemes",
+        glottal: bool = True,
+        informal: bool = False,
+    ) -> str:
+        """What the voice reads for one normalized sentence.
+
+        ``informal``: shorten «است» (``sAf ?ast`` -> ``sAfe``) after the G2P,
+        for sentences from ``to_informal(..., copula=False)``.
+        """
         repr1 = self.g2p(phrase_breaks(sentence), normalize=False)
+        if informal:
+            repr1 = contract_copula(repr1)
         return to_espeak(repr1, glottal=glottal) if input_type == "phonemes" else repr1
 
     def say(
@@ -162,12 +176,17 @@ class Synthesizer:
         for paragraph in _paragraphs(text):
             if style not in ("formal", "informal"):
                 raise ValueError(f"style must be 'formal' or 'informal', not {style!r}")
-            source = _normalize(paragraph, style=style) if normalize else paragraph  # type: ignore[arg-type]
+            source = _normalize(paragraph) if normalize else paragraph
+            if normalize and style == "informal":
+                # «است» stays a word for the G2P; contract_copula shortens it later.
+                source = to_informal(source, copula=False)
             sentences = split_sentences(source, max_chars=max_chars) if source else []
             for sentence in sentences:
                 if not re.search(r"\w", sentence):
                     continue
-                samples = _synthesize(self, backend, sentence, speed, speaker, reference)
+                samples = _synthesize(
+                    self, backend, sentence, speed, speaker, reference, informal=style == "informal"
+                )
                 samples = trim_silence(samples, backend.sample_rate)
                 if not len(samples):
                     continue
@@ -188,11 +207,14 @@ def _synthesize(
     speed: float,
     speaker: str | None,
     reference: str | Path | None,
+    *,
+    informal: bool = False,
 ) -> np.ndarray:
     if backend.input_type == "phonemes":
-        text = synth.phonemes(sentence, glottal=getattr(backend, "glottal_onset", True))
+        glottal = getattr(backend, "glottal_onset", True)
+        text = synth.phonemes(sentence, glottal=glottal, informal=informal)
     elif backend.input_type == "repr1":
-        text = synth.phonemes(sentence, input_type="repr1")
+        text = synth.phonemes(sentence, input_type="repr1", informal=informal)
     else:
         text = sentence
     ref = Path(reference) if reference is not None else None
