@@ -108,6 +108,7 @@ class G2P:
         ids = encode_bytes(clause)
         out = decode_bytes(model.generate(ids, beams=self.beams, max_new_tokens=len(ids) + 64))
         result = self._apply_lexicon(clause, _mark_ezafe(clause, " ".join(out.split())))
+        result = _number_ezafe(clause, result)
         if len(self._cache) < 50_000:
             self._cache[clause] = result
         return result
@@ -200,6 +201,51 @@ def _mark_ezafe(clause: str, phonemes: str) -> str:
             and bare not in _OWN_YE
         ):
             out.append(pron[:-2] + "-ye")  # کوچه‌های باریک, موی سیاه
+        else:
+            out.append(pron)
+    return " ".join(out)
+
+
+@lru_cache(maxsize=1)
+def _number_words() -> tuple[frozenset[str], frozenset[str]]:
+    from parsi_speech.frontend import numbers
+    from parsi_speech.frontend.colloquial import WORDS
+
+    cardinals = {
+        *numbers._ONES,
+        *numbers._TEENS,
+        *numbers._TENS,
+        *numbers._HUNDREDS,
+        *numbers._SCALES,
+    }
+    cardinals |= {WORDS[w] for w in cardinals if w in WORDS}
+    cardinals.discard("")
+    cardinals.discard("نه")  # also "no"
+    months = frozenset({*numbers.JALALI_MONTHS, *numbers.GREGORIAN_MONTHS})
+    return frozenset(cardinals), months
+
+
+def _number_ezafe(clause: str, phonemes: str) -> str:
+    """Drop an Ezafe the model put on a number, unless a month follows.
+
+    «شیش گیگابایت» is read ``SiS gigAbAyt``, never ``SiS-e``; but dates keep
+    it: «هجده آذر» -> ``hejdah-e ?Azar``.
+
+    >>> _number_ezafe("شش گیگابایت", "SeS-e gigAbAyt")
+    'SeS gigAbAyt'
+    >>> _number_ezafe("هجده آذر", "hejdah-e ?Azar")
+    'hejdah-e ?Azar'
+    """
+    words, prons = clause.split(), phonemes.split()
+    if len(words) != len(prons):
+        return phonemes
+    cardinals, months = _number_words()
+    out = []
+    for i, (word, pron) in enumerate(zip(words, prons, strict=True)):
+        following = words[i + 1] if i + 1 < len(words) else ""
+        stem, ezafe = split_ezafe(pron)
+        if ezafe and word in cardinals and following not in months:
+            out.append(stem)
         else:
             out.append(pron)
     return " ".join(out)

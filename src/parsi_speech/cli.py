@@ -72,6 +72,9 @@ def normalize(
         bool, typer.Option("--latin-digits", help="Write leftover digits as 0-9.")
     ] = False,
     split: Annotated[bool, typer.Option("--split", help="Print one sentence per line.")] = False,
+    informal: Annotated[
+        bool, typer.Option("--informal", help="Spoken pronunciation (چارده، می‌خوام، خوبه).")
+    ] = False,
 ) -> None:
     """Print normalized Persian text.
 
@@ -83,6 +86,7 @@ def normalize(
         english=english,
         finglish=finglish,
         digits="latin" if latin_digits else "fa",
+        style="informal" if informal else "formal",
     )
     source = _read_input(text, file)
     for paragraph in source.splitlines() or [""]:
@@ -146,6 +150,10 @@ def say(
     normalize_text: Annotated[
         bool, typer.Option("--normalize/--no-normalize", help="Normalize the text first.")
     ] = True,
+    informal: Annotated[
+        bool,
+        typer.Option("--informal", help="Everyday pronunciation (چارده، می‌خوام، خوبه)."),
+    ] = False,
 ) -> None:
     """Speak Persian text into a WAV file.
 
@@ -157,7 +165,12 @@ def say(
     source = _read_input(text, file)
     try:
         audio = default_synthesizer().say(
-            source, voice=voice, speed=speed, speaker=speaker, normalize=normalize_text
+            source,
+            voice=voice,
+            speed=speed,
+            speaker=speaker,
+            normalize=normalize_text,
+            style="informal" if informal else "formal",
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc

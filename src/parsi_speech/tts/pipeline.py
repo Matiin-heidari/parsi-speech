@@ -141,6 +141,7 @@ class Synthesizer:
         speaker: str | None = None,
         reference: str | Path | None = None,
         normalize: bool = True,
+        style: str = "formal",
         max_chars: int = 200,
     ) -> Audio:
         """See :func:`parsi_speech.say`."""
@@ -148,7 +149,9 @@ class Synthesizer:
         chunks: list[np.ndarray] = []
         pauses: list[float] = []
         for paragraph in _paragraphs(text):
-            source = _normalize(paragraph) if normalize else paragraph
+            if style not in ("formal", "informal"):
+                raise ValueError(f"style must be 'formal' or 'informal', not {style!r}")
+            source = _normalize(paragraph, style=style) if normalize else paragraph  # type: ignore[arg-type]
             sentences = split_sentences(source, max_chars=max_chars) if source else []
             for sentence in sentences:
                 if not re.search(r"\w", sentence):

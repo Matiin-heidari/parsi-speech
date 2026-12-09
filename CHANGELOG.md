@@ -25,6 +25,12 @@ All notable changes to this project are documented here. The format follows
   Ezafe hyphen restored where the model leaves it out (`sA?ate` → `sA?at-e`,
   `kuCehAye` → `kuCehA-ye`), «و» read `o`, and a pause after a time word
   before a date («امروز، هجده آذر»).
+- Informal style: `ps.say(text, style="informal")`, `parsi say --informal`,
+  `ps.normalize(text, style="informal")`. Everyday pronunciation (چارده،
+  پنجا، می‌خوام، می‌دونم، خوبه، اون، خونه) without rewriting the grammar.
+  Formal (newsreader / audiobook) stays the default.
+- Numbers no longer take a stray Ezafe (`SiS-e gigAbAyt`), except before a
+  month name (`hejdah-e ?Azar`).
 - Finglish: two-letter vowels (khoob, sheer) and personal endings (khoobam → خوبم).
 - M2, G2P with Ezafe: `ps.phonemize()`, `ps.G2P` and `parsi phonemize`.
   The default model, persian-g2p-tiny (MIT, 33 MB), is downloaded on first use

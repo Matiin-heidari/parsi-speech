@@ -129,6 +129,11 @@ Synthesis runs about 30× faster than real time on a laptop CPU.
 | `persian-tts` (default) | CC-BY-4.0, credit required | 7 speakers: `ps.say(text, speaker="psd_M04")`; by Ali Fathi |
 | `amir`, `ganji`, `ganji-adabi` | MIT | Piper voices, one speaker each |
 
+Two reading styles: `"formal"` (the default, like a newsreader or audiobook)
+and `"informal"` for everyday speech, which changes pronunciation only
+(«چهارده» → *chārdah*, «می‌خواهم» → *mikhām*, «خوب است» → *khube*):
+`ps.say(text, style="informal")` or `parsi say --informal`.
+
 These voices were trained on espeak-ng phonemes. espeak-ng is GPL, so
 parsi-speech writes the same symbols from its own G2P instead.
 

@@ -73,3 +73,9 @@ def test_cli_voices() -> None:
     assert result.exit_code == 0
     assert "persian-tts (default)" in result.output
     assert "Ali Fathi" in result.output
+
+
+def test_informal_style(synth: Synthesizer) -> None:
+    assert synth.say("ساعت ۱۴ است.", style="informal").duration > 0
+    with pytest.raises(ValueError, match="style"):
+        synth.say("سلام", style="casual")

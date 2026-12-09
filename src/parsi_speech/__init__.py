@@ -28,6 +28,7 @@ def say(
     speed: float = 1.0,
     speaker: str | None = None,
     normalize: bool = True,
+    style: str = "formal",
 ) -> Audio:
     """Speak Persian text and return the audio (``.save(path)``, ``.samples``, ``.sample_rate``).
 
@@ -41,6 +42,9 @@ def say(
         speed: 1.0 is normal; 1.2 is 20% faster.
         speaker: Speaker of a multi-speaker voice (see ``parsi voices``).
         normalize: Run the text front-end first.
+        style: ``"formal"`` reads like a newsreader or audiobook, as written;
+            ``"informal"`` uses everyday pronunciation («چارده»، «می‌خوام»، «خوبه»)
+            without rewriting the grammar.
 
     >>> import parsi_speech as ps
     >>> audio = ps.say("سلام، حال شما چطور است؟")  # doctest: +SKIP
@@ -49,7 +53,7 @@ def say(
     from parsi_speech.tts.pipeline import default_synthesizer
 
     return default_synthesizer().say(
-        text, voice=voice, speed=speed, speaker=speaker, normalize=normalize
+        text, voice=voice, speed=speed, speaker=speaker, normalize=normalize, style=style
     )
 
 
