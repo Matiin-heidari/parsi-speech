@@ -56,6 +56,30 @@ ASR_SHENAVA = register(
     )
 )
 
+ASR_NAVA = register(
+    ModelInfo(
+        name="nava",
+        kind="asr",
+        repo="Nimruz/Nava-ct2",
+        revision="f13b8604be2e0776b5015a4b8ccb3b6ea1dfa99c",
+        license="mit",
+        input_type="audio",
+        sample_rate=16000,
+        size_mb=1547,
+        extra="whisper",
+        files=(
+            ("model.bin", "ced47a50241dbec7eef02464aa9a3acb525d197d95f2961bc22974f9f2ba93f9"),
+            ("config.json", "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"),
+            ("tokenizer.json", "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"),
+            ("vocabulary.json", "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"),
+            (
+                "preprocessor_config.json",
+                "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+            ),
+        ),
+    )
+)
+
 PIPER_REPO = "rhasspy/piper-voices"
 PIPER_REVISION = "b9110752e0ab85cfcf6fc4606b9a08df4c5c1c25"
 

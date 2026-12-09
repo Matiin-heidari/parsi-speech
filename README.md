@@ -13,8 +13,8 @@
 
 </div>
 
-> **Status: v0.3, early.** The text front-end, G2P with Ezafe, text-to-speech and the
-> `parsi` CLI work today. Speech recognition lands next (see [Roadmap](#roadmap)).
+> **Status: v0.4, early.** The text front-end, G2P with Ezafe, text-to-speech, speech
+> recognition and the `parsi` CLI work today (see [Roadmap](#roadmap)).
 
 ## Why this exists
 
@@ -67,6 +67,11 @@ ps.phonemize("کتاب خوب", format="ipa")
 audio = ps.say("امروز ۱۲ آذر است. ساعت 14:30 جلسه داریم.")
 audio.save("today.wav")
 ps.say("سلام", voice="amir", speed=1.1).save("salam.wav")
+
+# Speech recognition (downloads a 232 MB model on first use)
+t = ps.transcribe("talk.wav")
+t.text
+t.to_srt("talk.srt")      # also .to_vtt(), .to_json(), .segments, .words
 ```
 
 From the command line:
@@ -83,6 +88,9 @@ parsi phonemize "من قدر تو را می‌دانم"
 parsi say "سلام دنیا" -o salam.wav
 parsi say -f book.txt -o book.wav --voice amir
 parsi voices
+
+parsi listen talk.wav               # prints the text
+parsi listen talk.mp3 -o talk.srt   # .srt, .vtt, .json or .txt
 ```
 
 ## What the front-end handles
@@ -152,14 +160,47 @@ normalized text (the voices were trained on espeak-ng output), without
 shipping any GPL code. Reproduce with `python benchmarks/tts_bench.py`;
 results in [`benchmarks/results/tts.json`](benchmarks/results/tts.json).
 
+## Speech recognition
+
+`ps.transcribe()` runs [Shenava FastConformer 115M](https://huggingface.co/Reza2kn/shenava-fa-fastconformer-115m-onnx-fp16)
+(Apache-2.0) in onnxruntime, with the audio features computed in numpy. Audio of
+any length is cut at pauses into pieces the model can take; every word comes
+with its time, so subtitles (SRT, VTT) line up. WAV files are read out of the
+box; mp3, m4a, ogg and video files need [ffmpeg](https://ffmpeg.org) on the
+PATH or `pip install parsi-speech[audio]`.
+
+A second model, [Nava](https://huggingface.co/Nimruz/Nava-ct2) (a Whisper
+fine-tune, MIT), is an opt-in extra: `pip install parsi-speech[whisper]`, then
+`ps.transcribe("talk.wav", model="nava")` or `parsi listen talk.wav -m nava`.
+It downloads 1.5 GB and needs no PyTorch, but it is much slower on a CPU:
+every piece of audio costs a full 30-second Whisper pass, so short clips run
+slower than real time and long recordings about 2-4× faster than real time.
+It is the more accurate model, especially on read speech below, and its
+authors measured the same on conversational and noisy speech.
+
+| Test set | Model | Clips (minutes) | Word error | Character error | Word error without normalizing | Speed (× real time) |
+|---|---|---|---|---|---|---|
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test, read Wikipedia sentences | Shenava 115M (default) | 300 (78) | **12.0%** | 4.6% | 13.6% | 34× |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test, read Wikipedia sentences | Nava (`[whisper]` extra) | 300 (78) | **8.6%** | 2.4% | 13.3% | 2.2× |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test, crowd-sourced, informal spellings | Shenava 115M (default) | 500 (42) | **14.2%** | 3.1% | 26.5% | 15× |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test, crowd-sourced, informal spellings | Nava (`[whisper]` extra) | 500 (42) | **13.7%** | 2.9% | 26.4% | 0.8× |
+
+Scores are after `ps.normalize` on both the reference and the output, so
+writing differences (digits vs. words, «ي» vs. «ی», half-spaces) don't count as
+errors; the last column shows how much that matters. The default model runs
+15-35× faster than real time on a laptop CPU, and a 1-hour file takes 1.5 minutes and
+about 1.1 GB of memory, which does not grow with the length of the audio.
+Reproduce with `python benchmarks/asr_bench.py`; results in
+[`benchmarks/results/asr.json`](benchmarks/results/asr.json).
+
 ## Roadmap
 
 | Release | What you get |
 |---|---|
 | v0.1 | Text front-end, `ps.normalize()`, `parsi normalize` |
 | v0.2 | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (numpy, no PyTorch) |
-| **v0.3** (now) | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
-| v0.4 | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
+| v0.3 | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
+| **v0.4** (now) | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
 | v1.0 | Hugging Face demo, Docker image, OpenAI-compatible `parsi serve`, public benchmark table |
 
 The models behind each step, with licenses checked, are listed in [MODELS.md](MODELS.md).

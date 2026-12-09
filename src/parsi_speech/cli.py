@@ -179,6 +179,53 @@ def say(
 
 
 @app.command()
+def listen(
+    audio: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Audio file.")],
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output", "-o", help="Write to a file: .srt, .vtt, .json or .txt (by extension)."
+        ),
+    ] = None,
+    format: Annotated[
+        str, typer.Option("--format", help="What to print without -o: text, srt, vtt or json.")
+    ] = "text",
+    model: Annotated[
+        str,
+        typer.Option(
+            "--model", "-m", help="default (Shenava) or nava (needs parsi-speech[whisper])."
+        ),
+    ] = "default",
+) -> None:
+    """Transcribe Persian speech from an audio file.
+
+    Example: parsi listen talk.mp3 -o talk.srt
+    The model (232 MB) is downloaded on first use. WAV works out of the box;
+    mp3, m4a, ogg ... need ffmpeg or `pip install parsi-speech[audio]`.
+    """
+    from parsi_speech.asr.pipeline import default_recognizer
+
+    if format not in ("text", "srt", "vtt", "json"):
+        raise typer.BadParameter("--format must be text, srt, vtt or json")
+    try:
+        transcript = default_recognizer(model).transcribe(audio)
+    except (RuntimeError, ValueError) as exc:  # no decoder for the format, unknown model
+        raise typer.BadParameter(str(exc)) from exc
+    if output is not None:
+        transcript.save(output)
+        typer.echo(f"{output} ({len(transcript.segments)} segments)", err=True)
+        return
+    if format == "srt":
+        typer.echo(transcript.to_srt(), nl=False)
+    elif format == "vtt":
+        typer.echo(transcript.to_vtt(), nl=False)
+    elif format == "json":
+        typer.echo(transcript.to_json(), nl=False)
+    else:
+        typer.echo(transcript.text)
+
+
+@app.command()
 def voices() -> None:
     """List the voices `parsi say --voice` accepts, with licenses and speakers."""
     from parsi_speech.tts.pipeline import DEFAULT_VOICE, VOICES
