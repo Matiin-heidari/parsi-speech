@@ -11,7 +11,7 @@ import wave
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 import numpy as np
 import numpy.typing as npt
@@ -55,7 +55,7 @@ class Audio:
     def play(self) -> None:  # pragma: no cover - needs a sound device
         """Play through the default output device (needs ``pip install sounddevice``)."""
         try:
-            import sounddevice  # type: ignore[import-not-found]
+            import sounddevice
         except ImportError as exc:
             raise RuntimeError("Audio.play() needs `pip install sounddevice`") from exc
         sounddevice.play(self.samples, self.sample_rate, blocking=True)
@@ -69,14 +69,15 @@ def load_wav(path: str | Path | BinaryIO) -> Audio:
 
     Channels are averaged to mono.
     """
-    data: bytes = path.read() if not isinstance(path, (str, Path)) else Path(path).read_bytes()
-    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+    file_bytes = path.read() if not isinstance(path, (str, Path)) else Path(path).read_bytes()
+    data = memoryview(file_bytes)  # slices of a memoryview are not copies
+    if bytes(data[:4]) != b"RIFF" or bytes(data[8:12]) != b"WAVE":
         raise ValueError("not a WAV file")
     fmt: tuple[int, int, int, int] | None = None
-    raw = b""
+    raw = data[0:0]
     pos = 12
     while pos + 8 <= len(data):
-        chunk, size = data[pos : pos + 4], struct.unpack("<I", data[pos + 4 : pos + 8])[0]
+        chunk, size = bytes(data[pos : pos + 4]), struct.unpack("<I", data[pos + 4 : pos + 8])[0]
         body = data[pos + 8 : pos + 8 + size]
         if chunk == b"fmt ":
             tag, channels, rate = struct.unpack("<HHI", body[:8])
@@ -93,26 +94,37 @@ def load_wav(path: str | Path | BinaryIO) -> Audio:
     x = _decode_samples(raw, tag, bits)
     if channels > 1:
         x = x[: len(x) - len(x) % channels].reshape(-1, channels).mean(axis=1)
-    return Audio(x.astype(np.float32), rate)
+    return Audio(x.astype(np.float32, copy=False), rate)
 
 
-def _decode_samples(raw: bytes, tag: int, bits: int) -> Samples:
+def _scaled(ints: npt.NDArray[Any], scale: float) -> Samples:
+    """Integers to float32 in [-1, 1), without a second full-size copy."""
+    out = ints.astype(np.float32)
+    out *= np.float32(1.0 / scale)
+    return out
+
+
+def _decode_samples(raw: memoryview, tag: int, bits: int) -> Samples:
+    size = bits // 8
+    raw = raw[: len(raw) - len(raw) % size] if size else raw
     if tag == _FLOAT and bits in (32, 64):
         return np.frombuffer(raw, dtype="<f4" if bits == 32 else "<f8").astype(np.float32)
     if tag != _PCM:
         raise ValueError(f"unsupported WAV encoding {tag} (convert to PCM or float)")
     if bits == 8:
-        return (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+        out = _scaled(np.frombuffer(raw, dtype=np.uint8), 128.0)
+        out -= np.float32(1.0)
+        return out
     if bits == 16:
-        return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+        return _scaled(np.frombuffer(raw, dtype="<i2"), 32768.0)
     if bits == 24:
-        b = np.frombuffer(raw[: len(raw) - len(raw) % 3], dtype=np.uint8).reshape(-1, 3)
+        b = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3)
         ints = (b[:, 0].astype(np.int32) | (b[:, 1].astype(np.int32) << 8)) | (
             b[:, 2].astype(np.int8).astype(np.int32) << 16
         )
-        return ints.astype(np.float32) / 8388608.0
+        return _scaled(ints, 8388608.0)
     if bits == 32:
-        return np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+        return _scaled(np.frombuffer(raw, dtype="<i4"), 2147483648.0)
     raise ValueError(f"unsupported WAV sample size {bits} bits")
 
 

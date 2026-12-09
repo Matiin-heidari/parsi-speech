@@ -104,6 +104,10 @@ no_implicit_optional = true
 module = "parsi_speech.frontend.*"
 strict = true
 
+[[tool.mypy.overrides]]
+module = ["soundfile", "sounddevice"]  # optional extras, untyped or absent
+ignore_missing_imports = true
+
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["tests"]

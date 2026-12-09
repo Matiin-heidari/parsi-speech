@@ -15,7 +15,10 @@ All notable changes to this project are documented here. The format follows
   output.
 - WAV reading for 8/16/24/32-bit PCM and 32/64-bit float; other formats via
   ffmpeg or the new `[audio]` extra (soundfile).
-- ASR benchmark on FLEURS Persian (`benchmarks/asr_bench.py`), streamed.
+- ASR benchmark (`benchmarks/asr_bench.py`, streamed): FLEURS 12.0% WER,
+  Common Voice 22 14.6% WER, both also scored without normalization.
+- A 1-hour file transcribes in 1.5 minutes in 1.1 GB; WAV reading and cutting
+  no longer make full-size copies of the audio.
 - M3, text-to-speech: `ps.say()`, `ps.voices()` and `parsi say` / `parsi voices`.
   Four CPU voices run with onnxruntime: persian-tts (alifthi, CC-BY-4.0,
   7 speakers, the default), and Piper amir, ganji and ganji-adabi (MIT).

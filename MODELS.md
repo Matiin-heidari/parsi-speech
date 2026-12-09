@@ -69,10 +69,21 @@ non-commercial, Audio8 is 2.6 GB. Which one to wrap is left to the owner.
 it becomes the `[whisper]` extra and Shenava-115M ONNX is the default. Our own
 benchmark (M4) decides whether to keep that split.
 
-**ASR benchmark (M4).** FLEURS fa_ir test, first 300 utterances (78 min),
-both sides normalized with `ps.normalize`, punctuation dropped
-(`benchmarks/asr_bench.py`): Shenava 115M **12.0% WER, 4.6% CER**, real-time
-factor 0.036 on a laptop CPU. Long audio is cut at the quietest moment into
+**ASR benchmark (M4).** Both sides normalized with `ps.normalize`,
+punctuation dropped (`benchmarks/asr_bench.py`), Shenava 115M:
+
+| Test set | Clips (minutes) | Word error | Character error | Word error without normalizing |
+|---|---|---|---|---|
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test (read Wikipedia sentences) | 300 (78) | **12.0%** | 4.6% | 13.6% |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test (crowd-sourced, many informal spellings) | 1000 (87) | **14.6%** | 3.2% | 25.3% |
+
+Common Voice left Hugging Face in October 2025 for the Mozilla Data
+Collective (account required); the benchmark reads the CC0 v22.0 copy at
+fsicoli/common_voice_22_0, pinned to `ae911de`. Shenava's card does not say
+what it was trained on, so overlap with these test sets cannot be ruled out.
+A 1-hour file: 1.5 min on a laptop CPU, peak memory 1.1 GB (model load and
+onnxruntime's working memory; only the audio itself, 230 MB per hour, grows
+with length). Long audio is cut at the quietest moment into
 ≤19 s pieces with nothing dropped; an energy voice-activity detector we tried
 first cut off quiet word endings and cost 4.6 WER points. Nava (`[whisper]`
 extra) is not benchmarked yet.

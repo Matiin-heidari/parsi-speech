@@ -1,12 +1,27 @@
 {
-  "benchmark": "FLEURS fa_ir test, first 300 utterances (rev 70bb2e8)",
+  "benchmark": "Persian ASR, word/character error rate after ps.normalize on both sides",
   "results": {
-    "shenava-fa-115m": {
-      "utterances": 300,
-      "wer": 12.03,
-      "cer": 4.56,
-      "real_time_factor": 0.0364,
-      "audio_minutes": 78.3
+    "fleurs": {
+      "set": "FLEURS fa_ir test, first 300 utterances (rev 70bb2e8)",
+      "shenava-fa-115m": {
+        "utterances": 300,
+        "wer": 12.03,
+        "cer": 4.56,
+        "wer_raw": 13.59,
+        "real_time_factor": 0.0274,
+        "audio_minutes": 78.3
+      }
+    },
+    "common-voice": {
+      "set": "Common Voice 22.0 fa test, first 1000 utterances (rev ae911de)",
+      "shenava-fa-115m": {
+        "utterances": 1000,
+        "wer": 14.62,
+        "cer": 3.19,
+        "wer_raw": 25.29,
+        "real_time_factor": 0.0746,
+        "audio_minutes": 87.4
+      }
     }
   },
   "environment": {

@@ -45,7 +45,7 @@ def load_audio(path: str | Path) -> Audio:
         except Exception:
             pass
     try:
-        import soundfile  # type: ignore[import-not-found]
+        import soundfile
     except ImportError:
         soundfile = None
     if soundfile is not None:
@@ -92,8 +92,12 @@ def speech_pieces(
     n = len(x) // hop
     if n == 0:
         return [(0, len(x))] if np.abs(x).max(initial=0.0) > 1e-3 else []
-    frames = x[: n * hop].reshape(n, hop).astype(np.float64)
-    db = 10 * np.log10((frames**2).mean(axis=1) + 1e-10)
+    frames = x[: n * hop].reshape(n, hop)
+    power = np.empty(n)
+    for i in range(0, n, 20_000):  # in blocks: an hour in float64 would take ~1 GB
+        block = frames[i : i + 20_000].astype(np.float64)
+        power[i : i + 20_000] = (block * block).mean(axis=1)
+    db = 10 * np.log10(power + 1e-10)
     smooth = np.convolve(db, np.ones(10) / 10, mode="same")  # 0.3 s
     limit = int(max_seconds / 0.03)
     cuts = [0]
@@ -266,7 +270,7 @@ def _as_audio(audio: Any, sample_rate: int | None) -> Audio:
     samples = np.asarray(audio, dtype=np.float32)
     if samples.ndim == 2:  # (frames, channels) or (channels, frames)
         samples = samples.mean(axis=1 if samples.shape[0] > samples.shape[1] else 0)
-    return Audio(samples.astype(np.float32), sample_rate)
+    return Audio(samples, sample_rate)
 
 
 _DEFAULT: Recognizer | None = None

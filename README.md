@@ -169,10 +169,17 @@ with its time, so subtitles (SRT, VTT) line up. WAV files are read out of the
 box; mp3, m4a, ogg and video files need [ffmpeg](https://ffmpeg.org) on the
 PATH or `pip install parsi-speech[audio]`.
 
-On the first 300 utterances of the [FLEURS](https://huggingface.co/datasets/google/fleurs)
-Persian test set (78 minutes of read speech) it scores **12.0% word error rate
-and 4.6% character error rate**, about 27× faster than real time on a laptop
-CPU. Reproduce with `python benchmarks/asr_bench.py`; results in
+| Test set | Clips (minutes) | Word error | Character error | Word error without normalizing |
+|---|---|---|---|---|
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test (read Wikipedia sentences) | 300 (78) | **12.0%** | 4.6% | 13.6% |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test (crowd-sourced, many informal spellings) | 1000 (87) | **14.6%** | 3.2% | 25.3% |
+
+Scores are after `ps.normalize` on both the reference and the output, so
+writing differences (digits vs. words, «ي» vs. «ی», half-spaces) don't count as
+errors; the last column shows how much that matters. Recognition runs 15-35×
+faster than real time on a laptop CPU, and a 1-hour file takes 1.5 minutes and
+about 1.1 GB of memory, which does not grow with the length of the audio.
+Reproduce with `python benchmarks/asr_bench.py`; results in
 [`benchmarks/results/asr.json`](benchmarks/results/asr.json).
 
 ## Roadmap
