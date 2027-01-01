@@ -239,6 +239,97 @@ def voices() -> None:
             typer.echo(f"  {info.attribution}")
 
 
+models_app = typer.Typer(help="List and download the models.", no_args_is_help=True)
+app.add_typer(models_app, name="models")
+
+
+@models_app.command("list")
+def models_list() -> None:
+    """List every model with its license, size and whether it is downloaded.
+
+    Example: parsi models list
+    """
+    from parsi_speech import download, models, registry
+
+    for info in registry.REGISTRY.values():
+        notes = ["downloaded" if download.is_cached(info) else "not downloaded"]
+        if info.name in models.DEFAULT_MODELS:
+            notes.append("default")
+        if info.extra:
+            notes.append(f"needs parsi-speech[{info.extra}]")
+        columns = f"{info.name:<18} {info.kind:<4} {info.license:<11} {info.size_mb:>5} MB"
+        typer.echo(f"{columns}  {', '.join(notes)}")
+    typer.echo(f"folder: {registry.cache_dir()}", err=True)
+
+
+@models_app.command("pull")
+def models_pull(
+    names: Annotated[
+        list[str] | None, typer.Argument(help="Model names; omit for the default models.")
+    ] = None,
+    everything: Annotated[bool, typer.Option("--all", help="Download every model.")] = False,
+) -> None:
+    """Download models now, for example before going offline.
+
+    Example: parsi models pull amir
+    """
+    from parsi_speech import download, models, registry
+
+    if names and everything:
+        raise typer.BadParameter("give model names or --all, not both")
+    wanted = list(registry.REGISTRY) if everything else names or list(models.DEFAULT_MODELS)
+    unknown = [name for name in wanted if name not in registry.REGISTRY]
+    if unknown:
+        known = ", ".join(registry.REGISTRY)
+        raise typer.BadParameter(f"unknown model {', '.join(unknown)} (known: {known})")
+    for name in wanted:
+        try:
+            folder = download.fetch(registry.get(name))
+        except OSError as exc:
+            typer.echo(f"{name}: download failed: {exc}", err=True)
+            raise typer.Exit(1) from exc
+        typer.echo(f"{name}: {folder}")
+
+
+@app.command()
+def serve(
+    host: Annotated[
+        str, typer.Option(help="Address to listen on; 0.0.0.0 opens it to your network.")
+    ] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", "-p", min=1, max=65535)] = 8000,
+    api_key: Annotated[
+        str | None,
+        typer.Option(envvar="PARSI_SPEECH_API_KEY", help="Require this key from clients."),
+    ] = None,
+    max_upload_mb: Annotated[int, typer.Option(min=1, help="Largest audio file accepted.")] = 200,
+    preload: Annotated[
+        bool, typer.Option("--preload", help="Load the default models before starting.")
+    ] = False,
+) -> None:
+    """Run an HTTP server with the OpenAI audio API (speech and transcriptions).
+
+    Example: parsi serve --port 8000
+    Point any OpenAI client at http://127.0.0.1:8000/v1. Needs
+    `pip install parsi-speech[serve]`. API docs are at /docs.
+    """
+    try:
+        import uvicorn
+
+        from parsi_speech import server
+    except ImportError as exc:
+        typer.echo(
+            f"parsi serve needs `pip install parsi-speech[serve]` (missing: {exc.name})", err=True
+        )
+        raise typer.Exit(1) from exc
+    if host not in ("127.0.0.1", "localhost", "::1") and not api_key:
+        typer.echo("warning: anyone who can reach this address can use it (no --api-key)", err=True)
+    if preload:
+        server.preload()
+    uvicorn.run(
+        server.create_app(api_key=api_key, max_upload_mb=max_upload_mb), host=host, port=port
+    )
+
+
 def main() -> None:
     """Entry point for the ``parsi`` console script."""
     _utf8_stdio()

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
-from parsi_speech import __version__
+from parsi_speech import __version__, download, models, registry
 from parsi_speech.cli import app
 
 runner = CliRunner()
@@ -52,3 +53,48 @@ def test_normalize_informal() -> None:
     result = runner.invoke(app, ["normalize", "--informal", "ساعت ۱۴ می‌خواهم بروم."])
     assert result.exit_code == 0
     assert result.output.strip() == "ساعت چارده می‌خوام برم."
+
+
+def test_models_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PARSI_SPEECH_HOME", str(tmp_path))
+    result = runner.invoke(app, ["models", "list"])
+    assert result.exit_code == 0
+    line = next(x for x in result.output.splitlines() if x.startswith("nava"))
+    assert "parsi-speech[whisper]" in line
+    assert "not downloaded" in line
+
+
+def test_models_pull(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    pulled: list[str] = []
+
+    def fake_fetch(info: registry.ModelInfo) -> Path:
+        pulled.append(info.name)
+        return tmp_path
+
+    monkeypatch.setattr(download, "fetch", fake_fetch)
+    assert runner.invoke(app, ["models", "pull"]).exit_code == 0
+    assert pulled == list(models.DEFAULT_MODELS)
+    pulled.clear()
+    assert runner.invoke(app, ["models", "pull", "amir"]).exit_code == 0
+    assert pulled == ["amir"]
+    pulled.clear()
+    assert runner.invoke(app, ["models", "pull", "--all"]).exit_code == 0
+    assert pulled == list(registry.REGISTRY)
+    assert runner.invoke(app, ["models", "pull", "amir", "nope"]).exit_code != 0
+    assert runner.invoke(app, ["models", "pull", "amir", "--all"]).exit_code != 0
+
+
+def test_models_pull_reports_a_failed_download(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("PARSI_SPEECH_HOME", str(tmp_path))
+    monkeypatch.setenv("PARSI_SPEECH_OFFLINE", "1")
+    result = runner.invoke(app, ["models", "pull", "amir"])
+    assert result.exit_code == 1
+
+
+def test_default_models_match_the_defaults() -> None:
+    from parsi_speech.asr.pipeline import ASR_MODELS
+    from parsi_speech.tts.pipeline import DEFAULT_VOICE
+
+    assert {DEFAULT_VOICE, ASR_MODELS[0]} < set(models.DEFAULT_MODELS)

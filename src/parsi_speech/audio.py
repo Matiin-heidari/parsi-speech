@@ -6,6 +6,7 @@ no extra package. Samples are mono float32 in [-1, 1].
 
 from __future__ import annotations
 
+import io
 import struct
 import wave
 from collections.abc import Sequence
@@ -39,13 +40,7 @@ class Audio:
     def save(self, path: str | Path) -> Path:
         """Write a 16-bit PCM WAV file and return its path."""
         path = Path(path)
-        pcm = np.clip(self.samples, -1.0, 1.0)
-        data = (pcm * 32767.0).round().astype("<i2").tobytes()
-        with wave.open(str(path), "wb") as f:
-            f.setnchannels(1)
-            f.setsampwidth(2)
-            f.setframerate(self.sample_rate)
-            f.writeframes(data)
+        path.write_bytes(encode(self, "wav"))
         return path
 
     def resample(self, sample_rate: int) -> Audio:
@@ -59,6 +54,48 @@ class Audio:
         except ImportError as exc:
             raise RuntimeError("Audio.play() needs `pip install sounddevice`") from exc
         sounddevice.play(self.samples, self.sample_rate, blocking=True)
+
+
+def _pcm16(samples: Samples) -> bytes:
+    return (np.clip(samples, -1.0, 1.0) * 32767.0).round().astype("<i2").tobytes()
+
+
+def encode(audio: Audio, format: str = "wav") -> bytes:
+    """Audio as the bytes of a file: wav, pcm, mp3, flac or opus (in Ogg).
+
+    ``pcm`` is raw 16-bit little-endian mono at 24 kHz, as in the OpenAI API.
+    mp3, flac and opus need ``pip install parsi-speech[audio]``.
+
+    >>> encode(Audio(np.zeros(100, dtype=np.float32), 22050), "wav")[:4]
+    b'RIFF'
+    """
+    if format == "pcm":
+        return _pcm16(audio.resample(24000).samples)
+    out = io.BytesIO()
+    if format == "wav":
+        with wave.open(out, "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(audio.sample_rate)
+            f.writeframes(_pcm16(audio.samples))
+        return out.getvalue()
+    kinds = {"mp3": ("MP3", None), "flac": ("FLAC", "PCM_16"), "opus": ("OGG", "OPUS")}
+    if format not in kinds:
+        raise ValueError(f"unknown audio format {format!r} (wav, pcm, {', '.join(kinds)})")
+    try:
+        import soundfile
+    except ImportError as exc:
+        raise RuntimeError(f"writing {format} needs `pip install parsi-speech[audio]`") from exc
+    if format == "opus":
+        audio = audio.resample(24000)  # Opus knows only 8, 12, 16, 24 and 48 kHz
+    container, subtype = kinds[format]
+    samples = np.clip(audio.samples, -1.0, 1.0)
+    with soundfile.SoundFile(
+        out, "w", audio.sample_rate, 1, subtype=subtype, format=container
+    ) as sf:
+        for i in range(0, len(samples), 65536):  # libsndfile can crash on one huge Ogg write
+            sf.write(samples[i : i + 65536])
+    return out.getvalue()
 
 
 _PCM, _FLOAT, _EXTENSIBLE = 1, 3, 0xFFFE

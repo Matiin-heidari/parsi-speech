@@ -6,6 +6,9 @@ from __future__ import annotations
 
 from parsi_speech.registry import ModelInfo, register
 
+#: What `parsi models pull` fetches: enough for phonemize, say and listen.
+DEFAULT_MODELS = ("persian-g2p-tiny", "persian-tts", "shenava-fa-115m")
+
 G2P_TINY = register(
     ModelInfo(
         name="persian-g2p-tiny",

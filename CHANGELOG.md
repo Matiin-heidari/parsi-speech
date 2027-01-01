@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- M5, `parsi serve` (`pip install parsi-speech[serve]`): an HTTP server with the
+  OpenAI audio API, `/v1/audio/speech` (mp3, opus, flac, wav, pcm) and
+  `/v1/audio/transcriptions` (json, text, srt, vtt, verbose_json). Listens on
+  this computer only by default; optional API key and upload limit.
+- `parsi models list` and `parsi models pull` to see and pre-download models.
+- `parsi_speech.audio.encode()`: audio as wav, pcm, mp3, flac or opus bytes.
+- Dockerfile for the server, a Gradio demo (`demo/`), and a docs site (`docs/`).
+- A file ffmpeg cannot read now gives a clear error instead of a traceback.
 - M4, speech recognition: `ps.transcribe()` and `parsi listen`. Shenava
   FastConformer 115M (Apache-2.0) in onnxruntime, any length (cut at the
   quietest moments into 19 s pieces, nothing dropped), word times, and a

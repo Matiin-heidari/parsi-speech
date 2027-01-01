@@ -1,0 +1,25 @@
+site_name: parsi-speech
+site_description: Persian text-to-speech and speech recognition on CPU
+theme:
+  name: material
+  features: [content.code.copy, navigation.sections]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      toggle: { icon: material/brightness-7, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      toggle: { icon: material/brightness-4, name: Light mode }
+plugins: [search]
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - Quickstart: index.md
+  - Text front-end: frontend.md
+  - Server and Docker: server.md
+  - Benchmarks: benchmarks.md
+  - Add a model: backends.md
