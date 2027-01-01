@@ -49,7 +49,7 @@ def load_safetensors(path: str | Path) -> dict[str, npt.NDArray[np.generic]]:
         if dtype is None:
             raise ValueError(f"{name}: unsupported dtype {meta['dtype']}")
         start, end = meta["data_offsets"]
-        array = np.frombuffer(
+        array: npt.NDArray[np.generic] = np.frombuffer(
             data,
             dtype=np.dtype(dtype).newbyteorder("<"),
             count=(end - start) // np.dtype(dtype).itemsize,
