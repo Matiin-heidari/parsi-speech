@@ -106,7 +106,7 @@ def speech_pieces(
     hop = int(0.03 * sample_rate)
     n = len(x) // hop
     if n == 0:
-        return [(0, len(x))] if np.abs(x).max(initial=0.0) > 1e-3 else []
+        return [(0, len(x))] if np.max(np.abs(x), initial=0.0) > 1e-3 else []
     frames = x[: n * hop].reshape(n, hop)
     power = np.empty(n)
     for i in range(0, n, 20_000):  # in blocks: an hour in float64 would take ~1 GB
@@ -122,7 +122,7 @@ def speech_pieces(
     cuts.append(n)
     pieces = []
     for a, b in itertools.pairwise(cuts):
-        if db[a:b].max() > -60:  # skip pieces of pure silence
+        if np.max(db[a:b]) > -60:  # skip pieces of pure silence
             pieces.append((a * hop, len(x) if b == n else b * hop))
     return pieces
 
