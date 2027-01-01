@@ -14,6 +14,8 @@ FORBIDDEN = (
     "numpy",
     "onnxruntime",
     "transformers",
+    "faster_whisper",
+    "ctranslate2",
 )
 
 

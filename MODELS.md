@@ -69,6 +69,29 @@ non-commercial, Audio8 is 2.6 GB. Which one to wrap is left to the owner.
 it becomes the `[whisper]` extra and Shenava-115M ONNX is the default. Our own
 benchmark (M4) decides whether to keep that split.
 
+**ASR benchmark (M4).** Both sides normalized with `ps.normalize`,
+punctuation dropped (`benchmarks/asr_bench.py`), Shenava 115M:
+
+| Test set | Model | Clips (minutes) | Word error | Character error | Word error without normalizing | Speed (× real time) |
+|---|---|---|---|---|---|---|
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test, read Wikipedia sentences | Shenava 115M (default) | 300 (78) | **12.0%** | 4.6% | 13.6% | 34× |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs) fa_ir test, read Wikipedia sentences | Nava (`[whisper]` extra) | 300 (78) | **8.6%** | 2.4% | 13.3% | 2.2× |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test, crowd-sourced, informal spellings | Shenava 115M (default) | 500 (42) | **14.2%** | 3.1% | 26.5% | 15× |
+| [Common Voice 22](https://huggingface.co/datasets/fsicoli/common_voice_22_0) fa test, crowd-sourced, informal spellings | Nava (`[whisper]` extra) | 500 (42) | **13.7%** | 2.9% | 26.4% | 0.8× |
+
+Common Voice left Hugging Face in October 2025 for the Mozilla Data
+Collective (account required); the benchmark reads the CC0 v22.0 copy at
+fsicoli/common_voice_22_0, pinned to `ae911de`. Shenava's card does not say
+what it was trained on, so overlap with these test sets cannot be ruled out.
+A 1-hour file: 1.5 min on a laptop CPU, peak memory 1.1 GB (model load and
+onnxruntime's working memory; only the audio itself, 230 MB per hour, grows
+with length). Long audio is cut at the quietest moment into
+≤19 s pieces with nothing dropped; an energy voice-activity detector we tried
+first cut off quiet word endings and cost 4.6 WER points. Nava (`[whisper]`
+extra, faster-whisper, int8 on CPU) is in the table above; on CPU every
+piece costs a full 30 s Whisper encoder pass (about 6 s here) however short,
+so it gets 28 s pieces.
+
 ## G2P (grapheme-to-phoneme)
 
 | Model | License | Size | Output | Status |

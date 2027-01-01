@@ -1,0 +1,49 @@
+{
+  "benchmark": "Persian ASR, word/character error rate after ps.normalize on both sides",
+  "results": {
+    "fleurs": {
+      "set": "FLEURS fa_ir test, first 300 utterances (rev 70bb2e8)",
+      "shenava-fa-115m": {
+        "utterances": 300,
+        "wer": 12.03,
+        "cer": 4.56,
+        "wer_raw": 13.59,
+        "real_time_factor": 0.0294,
+        "audio_minutes": 78.3
+      },
+      "nava": {
+        "utterances": 300,
+        "wer": 8.64,
+        "cer": 2.39,
+        "wer_raw": 13.32,
+        "real_time_factor": 0.4561,
+        "audio_minutes": 78.3
+      }
+    },
+    "common-voice": {
+      "set": "Common Voice 22.0 fa test, first 500 utterances (rev ae911de)",
+      "shenava-fa-115m": {
+        "utterances": 500,
+        "wer": 14.17,
+        "cer": 3.13,
+        "wer_raw": 26.53,
+        "real_time_factor": 0.0655,
+        "audio_minutes": 42.3
+      },
+      "nava": {
+        "utterances": 500,
+        "wer": 13.67,
+        "cer": 2.88,
+        "wer_raw": 26.38,
+        "real_time_factor": 1.1886,
+        "audio_minutes": 42.3
+      }
+    }
+  },
+  "environment": {
+    "parsi-speech": "0.4.0.dev0",
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel"
+  }
+}
