@@ -48,7 +48,8 @@ def log_mel(x: Floats, filters: Floats) -> Floats:
     frames = padded[np.minimum(idx, len(padded) - 1)] * _window()
     power = np.abs(np.fft.rfft(frames, n=N_FFT, axis=1)) ** 2  # (frames, 257)
     mel = power @ filters.T.astype(np.float64)
-    return np.log(mel + LOG_GUARD).T.astype(np.float32)
+    features: Floats = np.log(mel + LOG_GUARD).T.astype(np.float32)
+    return features
 
 
 def normalize_features(feats: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
