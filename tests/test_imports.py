@@ -16,6 +16,9 @@ FORBIDDEN = (
     "transformers",
     "faster_whisper",
     "ctranslate2",
+    "fastapi",
+    "uvicorn",
+    "soundfile",
 )
 
 

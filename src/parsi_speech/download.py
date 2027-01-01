@@ -33,6 +33,11 @@ def model_dir(info: ModelInfo) -> Path:
     return cache_dir() / info.name / info.revision[:12]
 
 
+def is_cached(info: ModelInfo) -> bool:
+    """True when every file of the model is already downloaded."""
+    return all((model_dir(info) / name).exists() for name, _ in info.files)
+
+
 def fetch(info: ModelInfo, *, quiet: bool = False) -> Path:
     """Make sure every file of ``info`` is in the cache and return its folder.
 

@@ -35,7 +35,7 @@ pip install -e ".[dev]"
 pre-commit install
 
 pytest tests src --doctest-modules   # tests + doctests
-ruff check src tests benchmarks tools && ruff format --check src tests benchmarks tools && mypy
+ruff check src tests benchmarks tools demo && ruff format --check src tests benchmarks tools demo && mypy
 ```
 
 ## Rules for code
@@ -71,3 +71,5 @@ stored anywhere.
    settings, create an environment called `pypi`.
 2. Bump `__version__` in `src/parsi_speech/__init__.py` and update
    `CHANGELOG.md`, merge, then tag: `git tag v0.1.0 && git push origin v0.1.0`.
+   The tag also publishes the Docker image to ghcr.io.
+3. Docs: run the "Publish docs" workflow (GitHub Pages must be set to "GitHub Actions").

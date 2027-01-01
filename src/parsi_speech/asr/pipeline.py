@@ -32,11 +32,18 @@ ASR_MODELS = ("shenava-fa-115m", "nava")
 # ------------------------------------------------------------------ reading files
 
 
-def load_audio(path: str | Path) -> Audio:
+#: ffmpeg demuxers allowed for files from strangers: no playlists, which could
+#: make ffmpeg open other files on this computer.
+_SAFE_FORMATS = "wav,mp3,mov,mp4,m4a,ogg,flac,aac,matroska,webm,amr,aiff,asf,avi,mpeg,mpegts"
+
+
+def load_audio(path: str | Path, *, trusted: bool = True) -> Audio:
     """Read an audio file as mono float32.
 
     WAV is read with the standard library. Other formats (mp3, m4a, ogg, flac,
     opus, video files ...) need ffmpeg on the PATH or ``pip install soundfile``.
+    Pass ``trusted=False`` for a file someone else sent you (``parsi serve``
+    does): ffmpeg then opens plain media files only, never playlists.
     """
     path = Path(path)
     if not path.exists():
@@ -62,10 +69,16 @@ def load_audio(path: str | Path) -> Audio:
             f"cannot read {path.name}: install ffmpeg (https://ffmpeg.org) or run "
             "`pip install parsi-speech[audio]`, or convert it to WAV first"
         )
-    cmd = [ffmpeg, "-nostdin", "-v", "error", "-i", str(path), "-ac", "1"]
+    cmd = [ffmpeg, "-nostdin", "-v", "error"]
+    if not trusted:
+        cmd += ["-format_whitelist", _SAFE_FORMATS, "-protocol_whitelist", "file"]
+    cmd += ["-i", str(path), "-ac", "1"]
     cmd += ["-ar", str(SAMPLE_RATE), "-f", "f32le", "-"]
-    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
-    return Audio(np.frombuffer(raw, dtype="<f4").astype(np.float32), SAMPLE_RATE)
+    done = subprocess.run(cmd, capture_output=True, check=False)
+    if done.returncode != 0:
+        lines = done.stderr.decode(errors="replace").strip().splitlines()
+        raise RuntimeError(f"ffmpeg cannot read {path.name}: {lines[-1] if lines else 'no audio'}")
+    return Audio(np.frombuffer(done.stdout, dtype="<f4").astype(np.float32), SAMPLE_RATE)
 
 
 # ------------------------------------------------------------------ cutting at pauses
@@ -93,7 +106,7 @@ def speech_pieces(
     hop = int(0.03 * sample_rate)
     n = len(x) // hop
     if n == 0:
-        return [(0, len(x))] if np.abs(x).max(initial=0.0) > 1e-3 else []
+        return [(0, len(x))] if np.max(np.abs(x), initial=0.0) > 1e-3 else []
     frames = x[: n * hop].reshape(n, hop)
     power = np.empty(n)
     for i in range(0, n, 20_000):  # in blocks: an hour in float64 would take ~1 GB
@@ -109,7 +122,7 @@ def speech_pieces(
     cuts.append(n)
     pieces = []
     for a, b in itertools.pairwise(cuts):
-        if db[a:b].max() > -60:  # skip pieces of pure silence
+        if np.max(db[a:b]) > -60:  # skip pieces of pure silence
             pieces.append((a * hop, len(x) if b == n else b * hop))
     return pieces
 

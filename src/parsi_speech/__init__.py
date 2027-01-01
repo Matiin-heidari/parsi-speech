@@ -1,6 +1,6 @@
 """parsi-speech: Persian speech in three lines of Python.
 
-Text front-end (``normalize``), G2P with Ezafe (``phonemize``) and
+Text front-end (``normalize``), G2P with Ezafe (``phonemize``),
 text-to-speech (``say``) and speech recognition (``transcribe``).
 
 >>> import parsi_speech as ps
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from parsi_speech.asr.pipeline import Transcript
     from parsi_speech.audio import Audio
 
-__version__ = "0.4.0.dev0"
+__version__ = "0.5.0.dev0"
 
 
 def say(

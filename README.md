@@ -13,8 +13,8 @@
 
 </div>
 
-> **Status: v0.4, early.** The text front-end, G2P with Ezafe, text-to-speech, speech
-> recognition and the `parsi` CLI work today (see [Roadmap](#roadmap)).
+> **Status: v0.5, early.** The text front-end, G2P with Ezafe, text-to-speech, speech
+> recognition, the `parsi` CLI and an OpenAI-compatible server work today (see [Roadmap](#roadmap)).
 
 ## Why this exists
 
@@ -91,6 +91,9 @@ parsi voices
 
 parsi listen talk.wav               # prints the text
 parsi listen talk.mp3 -o talk.srt   # .srt, .vtt, .json or .txt
+
+parsi models list                   # licenses, sizes, what is downloaded
+parsi models pull                   # download the default models now
 ```
 
 ## What the front-end handles
@@ -193,6 +196,29 @@ about 1.1 GB of memory, which does not grow with the length of the audio.
 Reproduce with `python benchmarks/asr_bench.py`; results in
 [`benchmarks/results/asr.json`](benchmarks/results/asr.json).
 
+## Server and Docker
+
+`parsi serve` runs the OpenAI audio API on your computer, so programs that
+already use it work after changing the base URL:
+
+```bash
+pip install "parsi-speech[serve]"
+parsi serve --port 8000
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="unused")
+client.audio.speech.create(model="default", voice="amir", input="سلام دنیا").write_to_file("salam.mp3")
+client.audio.transcriptions.create(model="default", file=open("salam.mp3", "rb")).text
+```
+
+Or in a container: `docker build -t parsi-speech .`, then
+`docker run -p 127.0.0.1:8000:8000 -v parsi-models:/models parsi-speech`.
+Endpoints, options and access keys are described in [docs/server.md](docs/server.md).
+There is also a small web demo: [`demo/app.py`](demo/README.md).
+
 ## Roadmap
 
 | Release | What you get |
@@ -200,8 +226,9 @@ Reproduce with `python benchmarks/asr_bench.py`; results in
 | v0.1 | Text front-end, `ps.normalize()`, `parsi normalize` |
 | v0.2 | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (numpy, no PyTorch) |
 | v0.3 | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
-| **v0.4** (now) | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
-| v1.0 | Hugging Face demo, Docker image, OpenAI-compatible `parsi serve`, public benchmark table |
+| v0.4 | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
+| **v0.5** (now) | OpenAI-compatible `parsi serve`, Docker image, `parsi models`, web demo, docs |
+| v1.0 | Hosted demo, warmer voices, first stable release |
 
 The models behind each step, with licenses checked, are listed in [MODELS.md](MODELS.md).
 
