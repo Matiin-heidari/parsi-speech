@@ -77,6 +77,8 @@ jobs:
           out=$(/tmp/clean/bin/parsi phonemize "کتاب خوب")
           echo "$out"
           test "$out" = "ketAb-e xub"
+          /tmp/clean/bin/parsi say "سلام دنیا" -o /tmp/salam.wav
+          test "$(stat -c %s /tmp/salam.wav)" -gt 20000
       - uses: actions/upload-artifact@v4
         with:
           name: dist

@@ -235,6 +235,14 @@ _FI_RULES: list[tuple[str, str]] = [
     ("i", "ی"),
 ]
 _FI_INITIAL = {"a": "آ", "e": "ا", "o": "ا", "i": "ای", "u": "او"}
+#: Personal endings, longest first.
+_FI_ENDINGS = (
+    ("eshoon", "شون"), ("etoon", "تون"), ("emoon", "مون"), ("and", "ند"),
+    ("ash", "ش"), ("esh", "ش"), ("im", "یم"), ("id", "ید"),
+    ("am", "م"), ("at", "ت"), ("et", "ت"), ("e", "ه"),
+)  # fmt: skip
+#: Two-letter vowels inside a word (khoob -> خوب, sheer -> شیر).
+_FI_VOWEL_PAIRS = {"oo": "و", "ou": "و", "ow": "و", "ee": "ی", "ei": "ی", "ey": "ی"}
 
 
 def _finglish_rules(word: str) -> str:
@@ -251,6 +259,10 @@ def _finglish_rules(word: str) -> str:
         if ch == "a" and not w.startswith("aa", i):
             out.append("ا")
             i += 1
+            continue
+        if ch in "eo" and w[i : i + 2] in _FI_VOWEL_PAIRS:
+            out.append(_FI_VOWEL_PAIRS[w[i : i + 2]])
+            i += 2
             continue
         if ch == "e":
             out.append("ه" if last else "")
@@ -275,10 +287,20 @@ def finglish_to_persian(word: str) -> str:
 
     >>> finglish_to_persian("salam"), finglish_to_persian("chetori")
     ('سلام', 'چطوری')
+    >>> finglish_to_persian("khoobam")
+    'خوبم'
     """
     lexicon = word_map("finglish.tsv")
     key = word.lower()
-    return lexicon.get(key) or _finglish_rules(key)
+    found = lexicon.get(key)
+    if found:
+        return found
+    # A known word plus a personal ending: khoob + am -> خوبم.
+    for ending, persian in _FI_ENDINGS:
+        root = lexicon.get(key[: -len(ending)]) if key.endswith(ending) else None
+        if root:
+            return root + persian
+    return _finglish_rules(key)
 
 
 _FI_HINT = re.compile(r"kh|zh|aa|gh(?!t)|^(?:mi|nemi)[a-z]{3,}$")

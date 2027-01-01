@@ -1,0 +1,146 @@
+"""Audio helpers: the ``Audio`` result type, WAV I/O, resampling and joining.
+
+Only numpy and the standard library (``wave``) are used, so writing a WAV needs
+no extra package. Samples are mono float32 in [-1, 1].
+"""
+
+from __future__ import annotations
+
+import wave
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import numpy.typing as npt
+
+Samples = npt.NDArray[np.float32]
+
+
+@dataclass
+class Audio:
+    """Mono audio: ``samples`` (float32 in [-1, 1]) at ``sample_rate`` Hz.
+
+    >>> a = Audio(np.zeros(22050, dtype=np.float32), 22050)
+    >>> a.duration
+    1.0
+    """
+
+    samples: Samples
+    sample_rate: int
+
+    @property
+    def duration(self) -> float:
+        """Length in seconds."""
+        return len(self.samples) / self.sample_rate
+
+    def save(self, path: str | Path) -> Path:
+        """Write a 16-bit PCM WAV file and return its path."""
+        path = Path(path)
+        pcm = np.clip(self.samples, -1.0, 1.0)
+        data = (pcm * 32767.0).round().astype("<i2").tobytes()
+        with wave.open(str(path), "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(self.sample_rate)
+            f.writeframes(data)
+        return path
+
+    def resample(self, sample_rate: int) -> Audio:
+        """A copy at another sample rate."""
+        return Audio(resample(self.samples, self.sample_rate, sample_rate), sample_rate)
+
+    def play(self) -> None:  # pragma: no cover - needs a sound device
+        """Play through the default output device (needs ``pip install sounddevice``)."""
+        try:
+            import sounddevice  # type: ignore[import-not-found]
+        except ImportError as exc:
+            raise RuntimeError("Audio.play() needs `pip install sounddevice`") from exc
+        sounddevice.play(self.samples, self.sample_rate, blocking=True)
+
+
+def load_wav(path: str | Path) -> Audio:
+    """Read a PCM WAV file (8/16/32-bit, any channel count; channels are averaged)."""
+    with wave.open(str(path), "rb") as f:
+        rate, width, channels = f.getframerate(), f.getsampwidth(), f.getnchannels()
+        raw = f.readframes(f.getnframes())
+    if width == 1:
+        x = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    elif width == 2:
+        x = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+    elif width == 4:
+        x = np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+    else:
+        raise ValueError(f"{path}: unsupported sample width {width}")
+    if channels > 1:
+        x = x.reshape(-1, channels).mean(axis=1)
+    return Audio(x.astype(np.float32), rate)
+
+
+def resample(x: Samples, src_rate: int, dst_rate: int) -> Samples:
+    """Band-limited resampling with a windowed-sinc filter.
+
+    >>> y = resample(np.ones(22050, dtype=np.float32), 22050, 16000)
+    >>> len(y), round(float(y[8000]), 3)
+    (16000, 1.0)
+    """
+    if src_rate == dst_rate or len(x) == 0:
+        return x.astype(np.float32)
+    ratio = dst_rate / src_rate
+    n_out = round(len(x) * ratio)
+    cutoff = min(1.0, ratio)  # low-pass at the lower Nyquist
+    half = 16  # filter half-width in input samples (scaled when downsampling)
+    width = half / cutoff
+    t = np.arange(n_out) / ratio  # output instants in input-sample units
+    out = np.zeros(n_out, dtype=np.float64)
+    start = np.floor(t - width).astype(np.int64)
+    taps = int(2 * np.ceil(width)) + 2
+    padded = np.concatenate([np.zeros(taps), x.astype(np.float64), np.zeros(taps)])
+    for k in range(taps):
+        idx = start + k
+        d = t - idx
+        w = np.where(np.abs(d) < width, 0.5 + 0.5 * np.cos(np.pi * d / width), 0.0)
+        out += padded[idx + taps] * cutoff * np.sinc(cutoff * d) * w
+    return out.astype(np.float32)
+
+
+def trim_silence(x: Samples, sample_rate: int, *, threshold: float = 0.01) -> Samples:
+    """Cut leading and trailing near-silence, keeping 10 ms of margin."""
+    loud = np.flatnonzero(np.abs(x) > threshold)
+    if len(loud) == 0:
+        return x[:0]
+    margin = sample_rate // 100
+    return x[max(0, loud[0] - margin) : loud[-1] + margin + 1]
+
+
+def join(
+    chunks: Sequence[Samples],
+    sample_rate: int,
+    *,
+    pauses: Sequence[float] | None = None,
+    fade: float = 0.01,
+) -> Samples:
+    """Join chunks with a short fade in and out on each and a pause after each.
+
+    The fades (``fade`` seconds) remove clicks at the boundaries; ``pauses[i]``
+    is the silence in seconds after chunk ``i`` (default 0.25 s, none after the last).
+
+    >>> a = np.ones(1000, dtype=np.float32)
+    >>> out = join([a, a], 1000, pauses=[0.5, 0.0], fade=0.01)
+    >>> len(out), float(out[0]), float(out[500])
+    (2500, 0.0, 1.0)
+    """
+    n_fade = max(1, int(fade * sample_rate))
+    ramp = np.linspace(0.0, 1.0, n_fade, dtype=np.float32)
+    parts: list[Samples] = []
+    for i, chunk in enumerate(chunks):
+        c = np.array(chunk, dtype=np.float32, copy=True)
+        k = min(n_fade, len(c) // 2)
+        if k:
+            c[:k] *= ramp[:k]
+            c[-k:] *= ramp[:k][::-1]
+        parts.append(c)
+        pause = pauses[i] if pauses is not None else (0.25 if i < len(chunks) - 1 else 0.0)
+        if pause > 0:
+            parts.append(np.zeros(int(pause * sample_rate), dtype=np.float32))
+    return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)

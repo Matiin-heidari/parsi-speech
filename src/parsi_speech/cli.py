@@ -72,6 +72,9 @@ def normalize(
         bool, typer.Option("--latin-digits", help="Write leftover digits as 0-9.")
     ] = False,
     split: Annotated[bool, typer.Option("--split", help="Print one sentence per line.")] = False,
+    informal: Annotated[
+        bool, typer.Option("--informal", help="Spoken pronunciation (چارده، می‌خوام، خوبه).")
+    ] = False,
 ) -> None:
     """Print normalized Persian text.
 
@@ -83,6 +86,7 @@ def normalize(
         english=english,
         finglish=finglish,
         digits="latin" if latin_digits else "fa",
+        style="informal" if informal else "formal",
     )
     source = _read_input(text, file)
     for paragraph in source.splitlines() or [""]:
@@ -126,6 +130,66 @@ def phonemize(
     source = _read_input(text, file)
     for line in source.splitlines() or [""]:
         typer.echo(g2p(line, normalize=normalize_text, format=format) if line.strip() else "")  # type: ignore[arg-type]
+
+
+@app.command()
+def say(
+    text: Annotated[str | None, typer.Argument(help="Text to speak. Omit to read stdin.")] = None,
+    file: Annotated[
+        Path | None,
+        typer.Option("--file", "-f", exists=True, dir_okay=False, help="Read text from a file."),
+    ] = None,
+    output: Annotated[Path, typer.Option("--output", "-o", help="WAV file to write.")] = Path(
+        "out.wav"
+    ),
+    voice: Annotated[str, typer.Option("--voice", "-v", help="See `parsi voices`.")] = "default",
+    speaker: Annotated[
+        str | None, typer.Option("--speaker", help="Speaker of a multi-speaker voice.")
+    ] = None,
+    speed: Annotated[float, typer.Option(min=0.5, max=2.0, help="1.0 is normal speed.")] = 1.0,
+    normalize_text: Annotated[
+        bool, typer.Option("--normalize/--no-normalize", help="Normalize the text first.")
+    ] = True,
+    informal: Annotated[
+        bool,
+        typer.Option("--informal", help="Everyday pronunciation (چارده، می‌خوام، خوبه)."),
+    ] = False,
+) -> None:
+    """Speak Persian text into a WAV file.
+
+    Example: parsi say "سلام دنیا" -o salam.wav
+    The voice model (60-80 MB) is downloaded on first use.
+    """
+    from parsi_speech.tts.pipeline import default_synthesizer
+
+    source = _read_input(text, file)
+    try:
+        audio = default_synthesizer().say(
+            source,
+            voice=voice,
+            speed=speed,
+            speaker=speaker,
+            normalize=normalize_text,
+            style="informal" if informal else "formal",
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    audio.save(output)
+    typer.echo(f"{output} ({audio.duration:.1f} s)", err=True)
+
+
+@app.command()
+def voices() -> None:
+    """List the voices `parsi say --voice` accepts, with licenses and speakers."""
+    from parsi_speech.tts.pipeline import DEFAULT_VOICE, VOICES
+
+    for info in VOICES.values():
+        mark = " (default)" if info.name == DEFAULT_VOICE else ""
+        typer.echo(f"{info.name}{mark}	{info.license}")
+        if info.speakers:
+            typer.echo(f"  speakers: {', '.join(info.speakers)} (default {info.default_speaker})")
+        if info.attribution:
+            typer.echo(f"  {info.attribution}")
 
 
 def main() -> None:

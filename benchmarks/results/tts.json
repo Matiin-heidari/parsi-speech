@@ -1,0 +1,119 @@
+{
+  "benchmark": "100 sentences from benchmarks/tts_sentences.tsv, ASR: Shenava 115M",
+  "results": {
+    "persian-tts / parsi-speech": {
+      "cer": 12.78,
+      "cer_by_category": {
+        "abbreviations": 9.5,
+        "chars": 6.7,
+        "currency": 5.2,
+        "dates": 27.6,
+        "finglish": 10.0,
+        "informal": 1.0,
+        "mixed": 11.0,
+        "numbers": 16.0,
+        "punctuation": 6.8,
+        "times": 10.1,
+        "units": 12.5,
+        "zwnj": 8.1
+      },
+      "real_time_factor": 0.0468
+    },
+    "persian-tts / espeak-ng (raw)": {
+      "cer": 45.07,
+      "cer_by_category": {
+        "abbreviations": 54.0,
+        "chars": 20.0,
+        "currency": 45.8,
+        "dates": 70.9,
+        "finglish": 87.5,
+        "informal": 1.0,
+        "mixed": 30.0,
+        "numbers": 22.3,
+        "punctuation": 13.7,
+        "times": 42.6,
+        "units": 64.7,
+        "zwnj": 3.2
+      },
+      "real_time_factor": 0.0569
+    },
+    "persian-tts / espeak-ng + normalize": {
+      "cer": 13.01,
+      "cer_by_category": {
+        "abbreviations": 5.8,
+        "chars": 6.7,
+        "currency": 5.2,
+        "dates": 28.3,
+        "finglish": 6.2,
+        "informal": 1.0,
+        "mixed": 16.0,
+        "numbers": 17.0,
+        "punctuation": 9.6,
+        "times": 8.8,
+        "units": 16.9,
+        "zwnj": 3.2
+      },
+      "real_time_factor": 0.0609
+    },
+    "amir / parsi-speech": {
+      "cer": 21.96,
+      "cer_by_category": {
+        "abbreviations": 7.3,
+        "chars": 16.7,
+        "currency": 28.1,
+        "dates": 32.3,
+        "finglish": 31.2,
+        "informal": 16.5,
+        "mixed": 22.0,
+        "numbers": 42.6,
+        "punctuation": 11.0,
+        "times": 9.5,
+        "units": 16.9,
+        "zwnj": 24.2
+      },
+      "real_time_factor": 0.0808
+    },
+    "amir / espeak-ng (raw)": {
+      "cer": 50.65,
+      "cer_by_category": {
+        "abbreviations": 52.6,
+        "chars": 20.0,
+        "currency": 39.6,
+        "dates": 78.0,
+        "finglish": 91.2,
+        "informal": 12.4,
+        "mixed": 46.0,
+        "numbers": 38.3,
+        "punctuation": 27.4,
+        "times": 45.9,
+        "units": 59.6,
+        "zwnj": 19.4
+      },
+      "real_time_factor": 0.0673
+    },
+    "amir / espeak-ng + normalize": {
+      "cer": 22.19,
+      "cer_by_category": {
+        "abbreviations": 6.6,
+        "chars": 16.7,
+        "currency": 21.9,
+        "dates": 33.9,
+        "finglish": 23.8,
+        "informal": 13.4,
+        "mixed": 30.0,
+        "numbers": 35.1,
+        "punctuation": 13.7,
+        "times": 12.8,
+        "units": 25.7,
+        "zwnj": 16.1
+      },
+      "real_time_factor": 0.0696
+    }
+  },
+  "environment": {
+    "parsi-speech": "0.3.0.dev0",
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel"
+  }
+}

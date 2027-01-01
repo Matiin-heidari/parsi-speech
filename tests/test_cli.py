@@ -46,3 +46,9 @@ def test_text_and_file_together_is_an_error(tmp_path: Path) -> None:
 def test_no_arguments_shows_help() -> None:
     result = runner.invoke(app, [])
     assert "normalize" in result.output
+
+
+def test_normalize_informal() -> None:
+    result = runner.invoke(app, ["normalize", "--informal", "ساعت ۱۴ می‌خواهم بروم."])
+    assert result.exit_code == 0
+    assert result.output.strip() == "ساعت چارده می‌خوام برم."
