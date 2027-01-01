@@ -66,7 +66,8 @@ def _relative_bucket(
 
 def _rms_norm(x: Array, weight: Array, eps: float) -> Array:
     variance = np.mean(np.square(x), axis=-1, keepdims=True)
-    return (x / np.sqrt(variance + eps) * weight).astype(np.float32)
+    normed: Array = (x / np.sqrt(variance + eps) * weight).astype(np.float32)
+    return normed
 
 
 def _gelu_new(x: Array) -> Array:
@@ -126,7 +127,8 @@ class ByT5:
         return y.reshape(*y.shape[:-2], self.cfg.num_heads * self.cfg.d_kv)
 
     def _linear(self, x: Array, name: str) -> Array:
-        return x @ self.w[name].T
+        y: Array = x @ self.w[name].T
+        return y
 
     def _ffn(self, x: Array, prefix: str) -> Array:
         h = _rms_norm(x, self.w[f"{prefix}.layer_norm.weight"], self.cfg.eps)
