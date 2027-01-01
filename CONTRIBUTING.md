@@ -35,7 +35,7 @@ pip install -e ".[dev]"
 pre-commit install
 
 pytest tests src --doctest-modules   # tests + doctests
-ruff check src tests && ruff format --check src tests && mypy
+ruff check src tests benchmarks tools && ruff format --check src tests benchmarks tools && mypy
 ```
 
 ## Rules for code

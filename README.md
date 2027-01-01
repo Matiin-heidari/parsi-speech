@@ -13,8 +13,8 @@
 
 </div>
 
-> **Status: v0.1, early.** The text front-end and the `parsi` CLI work today.
-> Text-to-speech, speech recognition and G2P land in the next releases (see [Roadmap](#roadmap)).
+> **Status: v0.2, early.** The text front-end, G2P with Ezafe and the `parsi` CLI work today.
+> Text-to-speech and speech recognition land in the next releases (see [Roadmap](#roadmap)).
 
 ## Why this exists
 
@@ -39,8 +39,8 @@ parsi-speech fixes this once, for every model.
 pip install parsi-speech
 ```
 
-Python 3.11 to 3.14, on Linux, macOS and Windows. The core install has a single
-dependency (`typer`, for the CLI) and never imports PyTorch or GPL code.
+Python 3.11 to 3.14, on Linux, macOS and Windows. The core install depends only
+on `typer` (CLI) and `numpy` (models), and never imports PyTorch or GPL code.
 
 ## Quickstart
 
@@ -55,6 +55,12 @@ ps.normalize("مي شود 25% تخفيف")
 
 ps.split_sentences("سلام. حالت چطور است؟ خوبم!")
 # ['سلام.', 'حالت چطور است؟', 'خوبم!']
+
+# G2P with Ezafe (downloads a 33 MB model on first use)
+ps.phonemize("کتابِ جدیدِ من روی میز است")
+# 'ketAb-e jadid-e man ru-ye miz ?ast'
+ps.phonemize("کتاب خوب", format="ipa")
+# 'ketɒːbe xuːb'
 ```
 
 From the command line:
@@ -64,6 +70,9 @@ parsi normalize "ساعت 14:30 جلسه داریم"
 # ساعت چهارده و سی دقیقه جلسه داریم
 
 cat book.txt | parsi normalize --split > sentences.txt
+
+parsi phonemize "من قدر تو را می‌دانم"
+# man qadr-e to rA midAnam
 ```
 
 ## What the front-end handles
@@ -84,12 +93,26 @@ All behaviour is pinned by 260 hand-written test sentences in
 [`tests/frontend/fixtures`](tests/frontend/fixtures), and normalizing 10,000
 sentences takes about a third of a second on a laptop CPU.
 
+## G2P: phonemes with Ezafe
+
+Persian script does not write short vowels or the Ezafe, so «کتاب خوب» could be
+read *ketāb xub* or *ketāb-e xub*. `ps.phonemize()` runs
+[persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), a small
+byte-level T5 that reads the whole clause, marks the Ezafe and picks the right
+reading of homographs (*qadr* vs *qadar*). It runs in plain numpy at about
+0.08 s per sentence on a laptop CPU, with no PyTorch.
+
+On [SentenceBench](https://huggingface.co/datasets/MahtaFetrat/SentenceBench)
+(400 sentences) it scores PER 3.2% and matches or beats the Homo-GE2PE baseline
+on PER, WER and Ezafe F1; see [MODELS.md](MODELS.md#g2p-grapheme-to-phoneme).
+Teach it words it gets wrong: `ps.G2P(lexicon={"تهران": "tehrAn"})`.
+
 ## Roadmap
 
 | Release | What you get |
 |---|---|
-| **v0.1** (now) | Text front-end, `ps.normalize()`, `parsi normalize` |
-| v0.2 | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (ONNX, no PyTorch) |
+| v0.1 | Text front-end, `ps.normalize()`, `parsi normalize` |
+| **v0.2** (now) | G2P with Ezafe: `ps.phonemize("کتاب خوب")` → `ketAb-e xub` (numpy, no PyTorch) |
 | v0.3 | Text-to-speech on CPU: `ps.say("سلام دنیا").save("hi.wav")`, `parsi say` |
 | v0.4 | Speech recognition: `ps.transcribe("talk.mp3").to_srt(...)`, `parsi listen` |
 | v1.0 | Hugging Face demo, Docker image, OpenAI-compatible `parsi serve`, public benchmark table |

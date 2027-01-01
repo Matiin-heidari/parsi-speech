@@ -31,10 +31,12 @@ classifiers = [
   "Topic :: Text Processing :: Linguistic",
   "Typing :: Typed",
 ]
-# The core install is the text front-end and the CLI only. Speech backends
-# arrive as extras in later milestones, each lazy-imported.
+# The core install: front-end, CLI and the numpy G2P model. Heavier speech
+# backends are extras, each lazy-imported. numpy is imported only when a model
+# is first used, never by `import parsi_speech`.
 dependencies = [
   "typer>=0.12",
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
@@ -79,8 +81,11 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# Backends and models are lazy-imported by design (nothing heavy at import time).
+"src/**" = ["PLC0415"]
 "tests/**" = ["PLC0415"]
 "benchmarks/**" = ["PLC0415", "E402"]
+"tools/**" = ["PLC0415", "E402"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -102,6 +107,7 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
   "perf: timing checks (thresholds relaxed on CI, see tests/frontend/test_perf.py)",
+  "model: needs a downloaded model (skipped when offline and not cached)",
 ]
 
 [tool.coverage.run]

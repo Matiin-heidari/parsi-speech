@@ -1,0 +1,14 @@
+{
+  "Homo-GE2PE (mehdi-hf/Homo-GE2PE-Persian-HF @ 333a361, beams=5)": {
+    "sentences": 400,
+    "per": 3.23,
+    "per_glottal": 3.44,
+    "wer": 16.81,
+    "ezafe_precision": 81.96,
+    "ezafe_recall": 80.31,
+    "ezafe_f1": 81.13,
+    "homograph_accuracy": 69.34,
+    "homograph_sentences": 212,
+    "seconds_per_sentence": 0.1971
+  }
+}
